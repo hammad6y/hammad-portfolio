@@ -106,6 +106,21 @@
     methodology: "drift", // 'drift' | 'ripple' | 'aurora' | 'minimal'
     particleStyle: "auto", // 'auto' | 'petals' | 'bokeh' | 'off'
     particleBrightness: 1.0,
+    // Atmospheric & Weather Controls
+    petalsFalling: false,
+    rainEnabled: false,
+    rainAmount: 0.75,
+    heavyWind: false,
+    windForce: 0.35, // 0.0 .. 2.8
+    fallSpeed: 0.85,
+    depthFog: 0.7,
+    autoThunder: false,
+    nextThunderAt: 4.5,
+    lightningAge: 99.0,
+    lightningFlash: 0.0,
+    boltSeed: 0.3,
+    boltX: 0.1,
+    // Scroll & Pointer
     scrollTargetY: 0,
     scrollSmoothY: 0,
     entranceActive: false,
@@ -164,7 +179,7 @@
     toastTimeout = setTimeout(() => toastEl.classList.remove("show"), 2200);
   }
 
-  // Audio Engine
+  // Audio Engine (Harmonic Pad + Chimes + Procedural Rolling Thunder!)
   const AudioEngine = {
     ctx: null,
     master: null,
@@ -223,6 +238,38 @@
         osc.stop(now + 0.48);
       } catch (e) {}
     },
+    thunder() {
+      if (!this.enabled || !this.ctx) return;
+      try {
+        const sr = this.ctx.sampleRate;
+        const len = Math.floor(sr * 2.4);
+        const buf = this.ctx.createBuffer(1, len, sr);
+        const data = buf.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          lastOut = (lastOut + 0.04 * white) / 1.04; // warm brown-ish rumble
+          data[i] = lastOut * 3.2;
+        }
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(420, this.ctx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(48, this.ctx.currentTime + 2.2);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.01, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.55, this.ctx.currentTime + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 2.35);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start();
+      } catch (e) {}
+    },
   };
 
   // Three.js Setup
@@ -230,7 +277,7 @@
   if (!canvas || !window.THREE) return;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+  const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 120);
   camera.position.copy(PERSPECTIVES[0].pos);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -256,14 +303,22 @@
 
   const initTheme = THEMES[defaultThemeKey] || THEMES.sakura;
 
+  // =========================================================
+  // LAYER 1: MULTI-DEPTH VELVET FBM + LIGHTNING SHADER
+  // =========================================================
   const bgUniforms = {
     uTime: { value: 0 },
+    uWindScroll: { value: 0 },
     uAspect: { value: window.innerWidth / window.innerHeight },
     uMouse: { value: new THREE.Vector2(0, 0) },
     uFoldDensity: { value: 2.2 },
+    uDepthFog: { value: 0.7 },
     uRippleMix: { value: 0.0 },
     uAuroraMix: { value: 0.0 },
     uMinimalMix: { value: 0.0 },
+    uLightningFlash: { value: 0.0 },
+    uBoltSeed: { value: 0.3 },
+    uBoltX: { value: 0.1 },
     uEntranceProg: { value: 0.0 },
     uEntranceStr: { value: 0.0 },
     uRipples: { value: smallRipples },
@@ -285,8 +340,10 @@
         void main() { vUv = uv; gl_Position = vec4(position.xy, 0.9999, 1.0); }
       `,
       fragmentShader: `
-        uniform float uTime; uniform float uAspect; uniform vec2 uMouse;
-        uniform float uFoldDensity; uniform float uRippleMix; uniform float uAuroraMix; uniform float uMinimalMix;
+        uniform float uTime; uniform float uWindScroll; uniform float uAspect; uniform vec2 uMouse;
+        uniform float uFoldDensity; uniform float uDepthFog;
+        uniform float uRippleMix; uniform float uAuroraMix; uniform float uMinimalMix;
+        uniform float uLightningFlash; uniform float uBoltSeed; uniform float uBoltX;
         uniform float uEntranceProg; uniform float uEntranceStr; uniform vec4 uRipples[4];
         uniform vec3 uBgDeep; uniform vec3 uBgMid; uniform vec3 uBgSilk;
         uniform vec3 uGlowA; uniform vec3 uGlowB;
@@ -307,7 +364,12 @@
           vec2 m = uMouse * 0.5 * vec2(uAspect, 1.0);
           float distM = length(p - m);
 
-          vec2 q = vec2(fbm(p*uFoldDensity + vec2(uTime*0.08, -uTime*0.05)),
+          // Far Deep Horizon Cloud Layer (parallax offset)
+          vec2 farP = p * (uFoldDensity * 0.65) - m * 0.14 + vec2(-uWindScroll * 0.06, uTime * 0.03);
+          float farCloud = fbm(farP);
+
+          // Near Wind-Swept Silk & Mist Layer
+          vec2 q = vec2(fbm(p*uFoldDensity + vec2(-uWindScroll*0.18, -uTime*0.05)),
                         fbm(p*uFoldDensity + vec2(4.2, -2.7) - vec2(uTime*0.06)));
 
           float modeRipple = sin(distM*16.0 - uTime*3.8) * exp(-distM*2.4) * uRippleMix;
@@ -328,19 +390,45 @@
           }
 
           vec2 warp = q + vec2(modeRipple + entDistort + smallWarp*0.6) * 0.35;
-          float silk = fbm(p*(uFoldDensity*0.85) + warp*1.9);
+          float nearSilk = fbm(p*(uFoldDensity*0.85) + warp*1.9 - vec2(uWindScroll*0.12, 0.0));
+          float silk = mix(nearSilk, mix(farCloud, nearSilk, 0.62), uDepthFog);
 
           float auroraBand = (sin(p.x*4.5 + q.x*5.0 + uTime*0.35)*0.5 + 0.5) * smoothstep(0.65, -0.4, p.y);
           silk = mix(silk, clamp(silk*0.6 + auroraBand*0.65, 0.0, 1.0), uAuroraMix);
 
-          // Minimal Calm Mode flattens FBM turbulence into a serene luxury gradient
           float calmGrad = clamp(0.65 - length(p) * 0.55, 0.0, 1.0);
           silk = mix(silk, calmGrad * 0.65, uMinimalMix);
 
-          vec3 col = mix(uBgDeep, uBgMid, smoothstep(0.15, 0.65, silk));
+          // Multi-plane Depth Color & Volumetric Fog
+          vec3 col = mix(uBgDeep, uBgMid, smoothstep(0.14, 0.64, silk));
           col = mix(col, uBgSilk, smoothstep(0.48, 0.88, silk) * (1.0 - uMinimalMix * 0.65));
           col += uGlowA * pow(smoothstep(0.55, 0.95, silk), 2.4) * 0.24 * (1.0 - uMinimalMix * 0.7);
           col += mix(uGlowA, uGlowB, 0.5) * exp(-distM * 4.8) * (0.45 + 0.55 * silk) * 0.07;
+
+          // Atmospheric Depth Fog Vignette
+          float depthShadow = smoothstep(1.25, 0.25, length(p * vec2(0.8, 1.0)));
+          col *= mix(1.0, 0.62 + 0.45 * depthShadow, uDepthFog);
+
+          // Procedural Branching Lightning Bolt + Internal Cloud Illumination
+          if (uLightningFlash > 0.005) {
+            float jag1 = (noise(vec2(p.y * 9.0, uBoltSeed * 37.0)) - 0.5) * 0.22;
+            float jag2 = (noise(vec2(p.y * 28.0, uBoltSeed * 83.0)) - 0.5) * 0.06;
+            float bx = uBoltX + jag1 + jag2 - p.y * 0.14;
+            float bDist = abs(p.x - bx);
+            float vMask = smoothstep(-0.55, 0.52, p.y);
+            float boltCore = exp(-bDist * 135.0) * vMask;
+            float boltHalo = exp(-bDist * 14.0) * vMask;
+
+            // Secondary Fork Branch
+            float forkBx = bx + (p.y - 0.12) * 0.55 + jag2 * 1.4;
+            float forkMask = smoothstep(0.12, -0.32, p.y) * step(p.y, 0.12);
+            float forkCore = exp(-abs(p.x - forkBx) * 160.0) * forkMask;
+
+            vec3 flashTint = mix(uGlowB, vec3(0.88, 0.95, 1.0), 0.72);
+            col += flashTint * uLightningFlash * (0.42 * silk + 0.08);
+            col += vec3(0.95, 0.98, 1.0) * (boltCore * 2.1 + forkCore * 1.4 + boltHalo * 0.38) * uLightningFlash;
+          }
+
           col += vec3(1.0, 0.98, 1.0) * entRing * 1.05;
           col += mix(uGlowB, vec3(1.0), 0.55) * smallGlow * 0.9;
           gl_FragColor = vec4(col, 1.0);
@@ -352,14 +440,16 @@
   bgMesh.renderOrder = -100;
   scene.add(bgMesh);
 
-  // Particles
+  // =========================================================
+  // LAYER 2: DEEP 3D FLUTTERING PETALS & VELVET BOKEH
+  // =========================================================
   const P_COUNT = window.innerWidth < 768 ? 3500 : 10000;
   const pPositions = new Float32Array(P_COUNT * 3);
   const pSeeds = new Float32Array(P_COUNT * 4);
   for (let i = 0; i < P_COUNT; i++) {
-    pPositions[i * 3] = (Math.random() - 0.5) * 30.0;
-    pPositions[i * 3 + 1] = (Math.random() - 0.5) * 16.0;
-    pPositions[i * 3 + 2] = (Math.random() - 0.5) * 14.0 - 4.0;
+    pPositions[i * 3] = (Math.random() - 0.5) * 34.0;
+    pPositions[i * 3 + 1] = (Math.random() - 0.5) * 18.0;
+    pPositions[i * 3 + 2] = Math.random() * 19.0 - 16.5; // deep [-16.5, +2.5] z range!
     pSeeds[i * 4] = Math.random();
     pSeeds[i * 4 + 1] = Math.random();
     pSeeds[i * 4 + 2] = Math.random();
@@ -371,6 +461,9 @@
 
   const pUniforms = {
     uTime: { value: 0 },
+    uWindScroll: { value: 0 },
+    uFallScroll: { value: 0 },
+    uWind: { value: 0.35 },
     uAspect: { value: window.innerWidth / window.innerHeight },
     uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
     uMouse: { value: new THREE.Vector2(0, 0) },
@@ -380,6 +473,7 @@
     uMinimalMix: { value: 0.0 },
     uPetalAmount: { value: initTheme.petalAmount },
     uBrightness: { value: 1.0 },
+    uFlutterBoost: { value: 0.0 },
     uEntranceProg: { value: 0.0 },
     uEntranceStr: { value: 0.0 },
     uRipples: { value: smallRipples },
@@ -393,25 +487,29 @@
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     vertexShader: `
-      uniform float uTime; uniform float uAspect; uniform float uPixelRatio; uniform vec2 uMouse;
+      uniform float uTime; uniform float uWindScroll; uniform float uFallScroll; uniform float uWind;
+      uniform float uAspect; uniform float uPixelRatio; uniform vec2 uMouse;
       uniform float uDriftMix; uniform float uRippleMix; uniform float uAuroraMix; uniform float uMinimalMix;
-      uniform float uBrightness; uniform float uEntranceProg; uniform float uEntranceStr; uniform vec4 uRipples[4];
+      uniform float uBrightness; uniform float uFlutterBoost;
+      uniform float uEntranceProg; uniform float uEntranceStr; uniform vec4 uRipples[4];
       attribute vec4 aSeed;
-      varying float vRot; varying float vHue; varying float vAlpha; varying float vIsPetal;
+      varying float vRot; varying float vFlutter; varying float vHue; varying float vAlpha; varying float vIsPetal; varying float vDepthBlur;
 
       void main() {
-        vec3 pos = position; float sp = 0.5 + aSeed.y * 0.9;
+        vec3 pos = position; float sp = 0.55 + aSeed.y * 0.9;
+
+        // Drift & Falling Flutter Physics (integrated wind & fall scrolls so slider changes never jump!)
         vec3 driftPos = pos;
-        driftPos.x = mod(pos.x + uTime*0.65*sp + 15.0, 30.0) - 15.0;
-        driftPos.y = mod(pos.y - uTime*0.42*sp + sin(uTime*0.8 + aSeed.z*6.28)*0.45 + 8.0, 16.0) - 8.0;
+        driftPos.x = mod(pos.x + uWindScroll * sp + sin(uTime * 1.8 + aSeed.z * 10.0) * (0.35 + uFlutterBoost * 0.65) + 17.0, 34.0) - 17.0;
+        driftPos.y = mod(pos.y - uFallScroll * sp + sin(uTime * 0.9 + aSeed.z * 6.28) * 0.4 + 9.0, 18.0) - 9.0;
 
         vec3 ripplePos = pos;
-        ripplePos.y += sin(pos.x*0.55 + uTime*1.4) * cos(pos.z*0.5 + uTime*0.9) * 1.35;
-        ripplePos.x += cos(pos.y*0.4 + uTime*0.8) * 0.6;
+        ripplePos.y += sin(pos.x * 0.55 + uTime * 1.4) * cos(pos.z * 0.5 + uTime * 0.9) * 1.35;
+        ripplePos.x = mod(pos.x + uWindScroll * 0.4 * sp + 17.0, 34.0) - 17.0;
 
         vec3 auroraPos = pos;
-        auroraPos.y = mod(pos.y + uTime*0.75*sp + 8.0, 16.0) - 8.0;
-        auroraPos.x += sin(pos.z*0.6 + uTime*0.9) * 1.1;
+        auroraPos.y = mod(pos.y + uTime * 0.75 * sp + 9.0, 18.0) - 9.0;
+        auroraPos.x = mod(pos.x + sin(pos.z * 0.6 + uTime * 0.9) * 1.1 + uWindScroll * 0.45 * sp + 17.0, 34.0) - 17.0;
 
         vec3 minPos = pos;
         minPos.y += sin(uTime * 0.35 + aSeed.z * 6.28) * 0.25;
@@ -442,12 +540,16 @@
         }
 
         vec4 mv = modelViewMatrix * vec4(finalPos, 1.0);
-        gl_PointSize = (18.0 + aSeed.x*26.0) * (1.0 + breeze*0.65 + entWave*0.9 + touchBoost*0.85) * uPixelRatio * (1.0 / max(-mv.z, 1.2));
-        vRot = aSeed.z*6.2831 + uTime*(0.4 + aSeed.y*0.8) + breeze*1.5;
-        vHue = aSeed.x; vIsPetal = aSeed.w;
+        float flutterSize = 1.0 + uFlutterBoost * 0.35;
+        gl_PointSize = (18.0 + aSeed.x*28.0) * flutterSize * (1.0 + breeze*0.65 + entWave*0.9 + touchBoost*0.85) * uPixelRatio * (1.0 / max(-mv.z, 1.2));
 
-        float edgeFade = smoothstep(15.0, 10.5, abs(finalPos.x)) * smoothstep(8.0, 5.2, abs(finalPos.y));
-        float camFade = smoothstep(0.8, 3.2, -mv.z) * smoothstep(20.0, 6.0, -mv.z);
+        vRot = aSeed.z*6.2831 + uTime*(0.45 + aSeed.y*0.9 + uWind*0.6) + breeze*1.5;
+        vFlutter = cos(uTime * (2.2 + aSeed.y * 2.4 + uFlutterBoost * 1.5) + aSeed.z * 6.28);
+        vHue = aSeed.x; vIsPetal = aSeed.w;
+        vDepthBlur = smoothstep(4.0, 22.0, -mv.z);
+
+        float edgeFade = smoothstep(17.0, 12.0, abs(finalPos.x)) * smoothstep(9.0, 6.0, abs(finalPos.y));
+        float camFade = smoothstep(0.8, 3.2, -mv.z) * smoothstep(26.0, 6.0, -mv.z);
         float minDim = 1.0 - uMinimalMix * 0.55;
         vAlpha = (0.30 + aSeed.y*0.52 + breeze*0.35 + entWave*0.45 + touchBoost*0.5) * edgeFade * camFade * uBrightness * minDim;
         gl_Position = projectionMatrix * mv;
@@ -455,15 +557,20 @@
     `,
     fragmentShader: `
       uniform float uPetalAmount; uniform vec3 uGlowA; uniform vec3 uGlowB;
-      varying float vRot; varying float vHue; varying float vAlpha; varying float vIsPetal;
+      varying float vRot; varying float vFlutter; varying float vHue; varying float vAlpha; varying float vIsPetal; varying float vDepthBlur;
       void main() {
         vec2 uv = gl_PointCoord - vec2(0.5);
         float c = cos(vRot), s = sin(vRot);
         vec2 ruv = mat2(c, -s, s, c) * uv;
-        float bokeh = smoothstep(0.5, 0.12, length(uv));
-        vec2 puv = ruv; puv.x *= 1.55; puv.y -= 0.04;
+        float bokeh = smoothstep(0.5, 0.08 + vDepthBlur * 0.12, length(uv));
+
+        // 3D tumbling squash on petal width as it flutters
+        vec2 puv = ruv;
+        puv.x = (puv.x * 1.55) / max(abs(vFlutter), 0.32);
+        puv.y -= 0.04;
         float cleft = smoothstep(0.0, 0.11, abs(puv.x) - (puv.y - 0.19)*1.1);
         float petal = smoothstep(0.42, 0.18, length(puv)) * mix(1.0, cleft, smoothstep(0.12, 0.22, puv.y));
+
         float shapeMask = mix(bokeh, petal, uPetalAmount * step(0.32, vIsPetal));
         if (shapeMask < 0.015 || vAlpha < 0.01) discard;
         gl_FragColor = vec4(mix(uGlowA, uGlowB, vHue)*1.35, shapeMask * clamp(vAlpha, 0.0, 0.92));
@@ -473,16 +580,88 @@
   scene.add(new THREE.Points(pGeo, pMat));
 
   // =========================================================
-  // INJECT PROFESSIONAL STUDIO CUSTOMIZER BOX + CHATBOT
+  // LAYER 3: DEDICATED WIND-SLANTED RAIN STREAKS
+  // =========================================================
+  const R_COUNT = window.innerWidth < 768 ? 700 : 1800;
+  const rPositions = new Float32Array(R_COUNT * 3);
+  const rSeeds = new Float32Array(R_COUNT * 4);
+  for (let i = 0; i < R_COUNT; i++) {
+    rPositions[i * 3] = (Math.random() - 0.5) * 34.0;
+    rPositions[i * 3 + 1] = (Math.random() - 0.5) * 20.0;
+    rPositions[i * 3 + 2] = Math.random() * 16.0 - 13.5;
+    rSeeds[i * 4] = Math.random();
+    rSeeds[i * 4 + 1] = 0.75 + Math.random() * 0.6;
+    rSeeds[i * 4 + 2] = Math.random(); // threshold for rain density slider
+    rSeeds[i * 4 + 3] = Math.random();
+  }
+  const rGeo = new THREE.BufferGeometry();
+  rGeo.setAttribute("position", new THREE.BufferAttribute(rPositions, 3));
+  rGeo.setAttribute("aSeed", new THREE.BufferAttribute(rSeeds, 4));
+
+  const rUniforms = {
+    uRainFallScroll: { value: 0 },
+    uRainWindScroll: { value: 0 },
+    uWind: { value: 0.35 },
+    uRainMix: { value: 0.0 },
+    uRainDensity: { value: 0.75 },
+    uLightningFlash: { value: 0.0 },
+    uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+    uGlowB: { value: initTheme.glowB.clone() },
+  };
+
+  const rMat = new THREE.ShaderMaterial({
+    uniforms: rUniforms,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `
+      uniform float uRainFallScroll; uniform float uRainWindScroll; uniform float uWind;
+      uniform float uRainMix; uniform float uRainDensity; uniform float uPixelRatio;
+      attribute vec4 aSeed;
+      varying float vTilt; varying float vAlpha;
+      void main() {
+        vec3 pos = position;
+        float sp = aSeed.y;
+        pos.y = mod(pos.y - uRainFallScroll * sp + 10.0, 20.0) - 10.0;
+        pos.x = mod(pos.x + uRainWindScroll * sp + 17.0, 34.0) - 17.0;
+
+        vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+        gl_PointSize = (32.0 + aSeed.x * 26.0) * uPixelRatio * (1.0 / max(-mv.z, 1.5));
+        vTilt = atan(uWind * 2.4, 10.0);
+        float densMask = step(aSeed.z, uRainDensity);
+        float camFade = smoothstep(1.0, 3.0, -mv.z) * smoothstep(22.0, 5.0, -mv.z);
+        vAlpha = uRainMix * densMask * camFade * (0.28 + aSeed.x * 0.42);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uGlowB; uniform float uLightningFlash;
+      varying float vTilt; varying float vAlpha;
+      void main() {
+        if (vAlpha < 0.01) discard;
+        vec2 uv = gl_PointCoord - vec2(0.5);
+        float c = cos(vTilt), s = sin(vTilt);
+        vec2 ruv = mat2(c, -s, s, c) * uv;
+        float streak = smoothstep(0.045, 0.0, abs(ruv.x)) * smoothstep(0.5, 0.05, abs(ruv.y)) * smoothstep(-0.5, 0.35, ruv.y);
+        if (streak < 0.01) discard;
+        vec3 col = mix(uGlowB, vec3(0.92, 0.96, 1.0), 0.65 + uLightningFlash * 0.35);
+        gl_FragColor = vec4(col, streak * vAlpha);
+      }
+    `,
+  });
+  scene.add(new THREE.Points(rGeo, rMat));
+
+  // =========================================================
+  // INJECT PROFESSIONAL STUDIO FX + WEATHER + CHATBOT
   // =========================================================
   const studioMarkup = `
     <button type="button" class="fab-btn studio-fab interactive" id="studio-fab" data-cursor="STUDIO">
       <span class="fab-dot"></span><span>Studio FX</span>
     </button>
 
-    <aside class="floating-box studio-drawer" id="studio-drawer" aria-label="Theme and Shader Studio">
+    <aside class="floating-box studio-drawer" id="studio-drawer" aria-label="Theme and Weather Studio">
       <div class="box-head">
-        <span>STUDIO // THEME &amp; FX</span>
+        <span>STUDIO // ATMOSPHERE &amp; WEATHER</span>
         <button type="button" class="box-close" id="studio-close" aria-label="Close Studio">×</button>
       </div>
       <div class="box-body">
@@ -501,7 +680,27 @@
         </div>
 
         <div class="ctrl-section">
-          <span class="ctrl-title">02 / Background Shader Mode</span>
+          <span class="ctrl-title">02 / Weather Presets</span>
+          <div class="weather-grid">
+            <button type="button" class="seg-btn active" data-weather="calm">Calm Breeze</button>
+            <button type="button" class="seg-btn" data-weather="petals">Sakura Shower</button>
+            <button type="button" class="seg-btn" data-weather="rain">Velvet Rain</button>
+            <button type="button" class="seg-btn" data-weather="storm">Thunderstorm</button>
+          </div>
+        </div>
+
+        <div class="ctrl-section">
+          <span class="ctrl-title">03 / Atmosphere Toggles</span>
+          <div class="weather-grid">
+            <button type="button" class="toggle-pill" id="tog-petals"><span>Falling Petals</span><span class="state-dot"></span></button>
+            <button type="button" class="toggle-pill" id="tog-rain"><span>Rain Streaks</span><span class="state-dot"></span></button>
+            <button type="button" class="toggle-pill" id="tog-wind"><span>Heavy Wind</span><span class="state-dot"></span></button>
+            <button type="button" class="toggle-pill" id="tog-thunder"><span>Auto Lightning</span><span class="state-dot"></span></button>
+          </div>
+        </div>
+
+        <div class="ctrl-section">
+          <span class="ctrl-title">04 / Background Shader Mode</span>
           <div class="seg-grid">
             <button type="button" class="seg-btn active" data-smethod="drift">Velvet Silk</button>
             <button type="button" class="seg-btn" data-smethod="ripple">Liquid Ripple</button>
@@ -511,7 +710,7 @@
         </div>
 
         <div class="ctrl-section">
-          <span class="ctrl-title">03 / Particle Style</span>
+          <span class="ctrl-title">05 / Particle Shape</span>
           <div class="seg-grid">
             <button type="button" class="seg-btn active" data-sparticle="auto">Theme Auto</button>
             <button type="button" class="seg-btn" data-sparticle="petals">Sakura Petals</button>
@@ -521,7 +720,19 @@
         </div>
 
         <div class="ctrl-section">
-          <span class="ctrl-title">04 / Live Shader Tuning</span>
+          <span class="ctrl-title">06 / Fine-Tune Physics &amp; Depth</span>
+          <div class="range-row">
+            <div class="range-meta"><span>WIND FORCE</span><span id="st-lbl-wind">0.35</span></div>
+            <input type="range" id="st-rng-wind" min="0.0" max="2.8" step="0.05" value="0.35">
+          </div>
+          <div class="range-row">
+            <div class="range-meta"><span>RAIN DENSITY</span><span id="st-lbl-rain">0.75</span></div>
+            <input type="range" id="st-rng-rain" min="0.1" max="1.0" step="0.05" value="0.75">
+          </div>
+          <div class="range-row">
+            <div class="range-meta"><span>DEPTH &amp; FOG</span><span id="st-lbl-depth">0.70</span></div>
+            <input type="range" id="st-rng-depth" min="0.0" max="1.0" step="0.05" value="0.70">
+          </div>
           <div class="range-row">
             <div class="range-meta"><span>FOLD DENSITY</span><span id="st-lbl-fold">2.20</span></div>
             <input type="range" id="st-rng-fold" min="1.0" max="4.5" step="0.05" value="2.20">
@@ -530,19 +741,16 @@
             <div class="range-meta"><span>FLOW SPEED</span><span id="st-lbl-vel">1.00</span></div>
             <input type="range" id="st-rng-vel" min="0.2" max="2.6" step="0.05" value="1.00">
           </div>
-          <div class="range-row">
+          <div class="range-row" style="margin-bottom:0;">
             <div class="range-meta"><span>HDR BLOOM</span><span id="st-lbl-bloom">0.42</span></div>
             <input type="range" id="st-rng-bloom" min="0.0" max="1.4" step="0.05" value="0.42">
-          </div>
-          <div class="range-row" style="margin-bottom:0;">
-            <div class="range-meta"><span>PARTICLE GLOW</span><span id="st-lbl-bright">1.00</span></div>
-            <input type="range" id="st-rng-bright" min="0.2" max="1.6" step="0.05" value="1.00">
           </div>
         </div>
 
         <div class="studio-actions">
-          <button type="button" class="btn-secondary" id="st-pulse-btn" style="padding:9px 10px;font-size:9.5px;">Emit Ripple</button>
-          <button type="button" class="btn-secondary" id="st-reset-btn" style="padding:9px 10px;font-size:9.5px;">Reset Defaults</button>
+          <button type="button" class="btn-secondary" id="st-lightning-btn" style="padding:9px 8px;font-size:9px;">⚡ Strike Bolt</button>
+          <button type="button" class="btn-secondary" id="st-pulse-btn" style="padding:9px 8px;font-size:9px;">Emit Ripple</button>
+          <button type="button" class="btn-secondary" id="st-reset-btn" style="grid-column:span 2;padding:9px 8px;font-size:9px;">Reset Studio Defaults</button>
         </div>
       </div>
     </aside>
@@ -557,16 +765,16 @@
         <button type="button" class="box-close" id="chat-close" aria-label="Close Chat">×</button>
       </div>
       <div class="chat-messages" id="chat-messages">
-        <div class="msg bot">Hi! I’m Hammad’s portfolio assistant. Ask me about his <strong>tech stack</strong>, <strong>Sky Wheels experience</strong>, <strong>education</strong>, <strong>contact details</strong>—or tell me to <strong>change the theme</strong> (e.g. "gold", "emerald", "minimal").</div>
+        <div class="msg bot">Hi! Ask me about Hammad’s <strong>tech stack</strong>, <strong>Sky Wheels</strong>, <strong>education</strong>, or <strong>contact info</strong>—or command the weather &amp; themes (try <em>"thunderstorm"</em>, <em>"sakura shower"</em>, or <em>"gold"</em>).</div>
       </div>
       <div class="chat-quick">
         <button type="button" class="q-chip" data-ask="What is Hammad's tech stack?">Tech Stack</button>
         <button type="button" class="q-chip" data-ask="Tell me about Sky Wheels">Sky Wheels</button>
-        <button type="button" class="q-chip" data-ask="How can I contact Hammad?">Contact</button>
-        <button type="button" class="q-chip" data-ask="Switch theme to Midnight Gold">Try Gold Theme</button>
+        <button type="button" class="q-chip" data-ask="Activate thunderstorm">Thunderstorm</button>
+        <button type="button" class="q-chip" data-ask="Sakura falling petals">Sakura Petals</button>
       </div>
       <form class="chat-form" id="chat-form">
-        <input type="text" class="chat-input" id="chat-input" placeholder="Ask about skills, ops, or themes..." autocomplete="off" />
+        <input type="text" class="chat-input" id="chat-input" placeholder="Ask about Hammad or type a weather/theme..." autocomplete="off" />
         <button type="submit" class="chat-send">SEND</button>
       </form>
     </section>
@@ -574,7 +782,7 @@
   document.body.insertAdjacentHTML("beforeend", studioMarkup);
 
   // =========================================================
-  // UNIFIED STATE CONTROLLERS
+  // UNIFIED CONTROLLERS
   // =========================================================
   const dimReadout = document.getElementById("dimension-readout");
   const themePills = document.querySelectorAll(".theme-pill");
@@ -582,6 +790,7 @@
   const methodBtns = document.querySelectorAll(".method-btn[data-method]");
   const studioMethodBtns = document.querySelectorAll("[data-smethod]");
   const studioParticleBtns = document.querySelectorAll("[data-sparticle]");
+  const weatherPresetBtns = document.querySelectorAll("[data-weather]");
   const railBtns = document.querySelectorAll(".rail-btn");
   const sections = Array.from(document.querySelectorAll("section.world-sec"));
   let sectionTops = [];
@@ -618,38 +827,89 @@
     studioParticleBtns.forEach((b) => b.classList.toggle("active", b.dataset.sparticle === style));
   }
 
+  function setWindForce(val) {
+    WorldState.windForce = val;
+    WorldState.heavyWind = val >= 1.25;
+    document.getElementById("tog-wind").classList.toggle("active", WorldState.heavyWind);
+    document.getElementById("st-rng-wind").value = val;
+    document.getElementById("st-lbl-wind").textContent = val.toFixed(2);
+  }
+
+  function triggerLightning() {
+    WorldState.lightningAge = 0.0;
+    WorldState.boltSeed = Math.random();
+    WorldState.boltX = (Math.random() - 0.5) * 1.1;
+    AudioEngine.thunder();
+  }
+
+  function syncWeatherToggles() {
+    document.getElementById("tog-petals").classList.toggle("active", WorldState.petalsFalling);
+    document.getElementById("tog-rain").classList.toggle("active", WorldState.rainEnabled);
+    document.getElementById("tog-wind").classList.toggle("active", WorldState.heavyWind);
+    document.getElementById("tog-thunder").classList.toggle("active", WorldState.autoThunder);
+  }
+
+  function applyWeatherPreset(preset) {
+    weatherPresetBtns.forEach((b) => b.classList.toggle("active", b.dataset.weather === preset));
+    if (preset === "calm") {
+      WorldState.petalsFalling = false;
+      WorldState.rainEnabled = false;
+      WorldState.autoThunder = false;
+      WorldState.fallSpeed = 0.8;
+      setWindForce(0.35);
+      setParticleStyle("auto");
+    } else if (preset === "petals") {
+      WorldState.petalsFalling = true;
+      WorldState.rainEnabled = false;
+      WorldState.autoThunder = false;
+      WorldState.fallSpeed = 1.65;
+      setWindForce(0.85);
+      setParticleStyle("petals");
+    } else if (preset === "rain") {
+      WorldState.petalsFalling = false;
+      WorldState.rainEnabled = true;
+      WorldState.autoThunder = false;
+      WorldState.fallSpeed = 1.0;
+      setWindForce(1.05);
+      setParticleStyle("bokeh");
+    } else if (preset === "storm") {
+      WorldState.petalsFalling = true;
+      WorldState.rainEnabled = true;
+      WorldState.autoThunder = true;
+      WorldState.fallSpeed = 2.1;
+      setWindForce(2.35);
+      setParticleStyle("auto");
+      triggerLightning();
+    }
+    syncWeatherToggles();
+  }
+
   function setFoldDensity(val) {
     WorldState.foldDensity = val;
     bgUniforms.uFoldDensity.value = val;
     const l1 = document.getElementById("lbl-fold"), l2 = document.getElementById("st-lbl-fold");
     const r1 = document.getElementById("rng-fold"), r2 = document.getElementById("st-rng-fold");
-    if (l1) l1.textContent = val.toFixed(2);
-    if (l2) l2.textContent = val.toFixed(2);
-    if (r1) r1.value = val;
-    if (r2) r2.value = val;
+    if (l1) l1.textContent = val.toFixed(2); if (l2) l2.textContent = val.toFixed(2);
+    if (r1) r1.value = val; if (r2) r2.value = val;
   }
 
   function setFlowVelocity(val) {
     WorldState.flowVelocity = val;
     const l1 = document.getElementById("lbl-vel"), l2 = document.getElementById("st-lbl-vel");
     const r1 = document.getElementById("rng-vel"), r2 = document.getElementById("st-rng-vel");
-    if (l1) l1.textContent = val.toFixed(2);
-    if (l2) l2.textContent = val.toFixed(2);
-    if (r1) r1.value = val;
-    if (r2) r2.value = val;
+    if (l1) l1.textContent = val.toFixed(2); if (l2) l2.textContent = val.toFixed(2);
+    if (r1) r1.value = val; if (r2) r2.value = val;
   }
 
   function setBloom(val) {
     if (bloomPass) bloomPass.strength = val;
     const l1 = document.getElementById("lbl-bloom"), l2 = document.getElementById("st-lbl-bloom");
     const r1 = document.getElementById("rng-bloom"), r2 = document.getElementById("st-rng-bloom");
-    if (l1) l1.textContent = val.toFixed(2);
-    if (l2) l2.textContent = val.toFixed(2);
-    if (r1) r1.value = val;
-    if (r2) r2.value = val;
+    if (l1) l1.textContent = val.toFixed(2); if (l2) l2.textContent = val.toFixed(2);
+    if (r1) r1.value = val; if (r2) r2.value = val;
   }
 
-  // Bind Studio Drawer
+  // Bind Studio Drawer & Toggles
   const studioFab = document.getElementById("studio-fab");
   const studioDrawer = document.getElementById("studio-drawer");
   const chatFab = document.getElementById("chat-fab");
@@ -660,13 +920,11 @@
     studioDrawer.classList.toggle("open", opening);
     studioFab.classList.toggle("active", opening);
     if (opening && window.innerWidth <= 1020) {
-      chatWidget.classList.remove("open");
-      chatFab.classList.remove("active");
+      chatWidget.classList.remove("open"); chatFab.classList.remove("active");
     }
   });
   document.getElementById("studio-close").addEventListener("click", () => {
-    studioDrawer.classList.remove("open");
-    studioFab.classList.remove("active");
+    studioDrawer.classList.remove("open"); studioFab.classList.remove("active");
   });
 
   chatFab.addEventListener("click", () => {
@@ -674,13 +932,11 @@
     chatWidget.classList.toggle("open", opening);
     chatFab.classList.toggle("active", opening);
     if (opening && window.innerWidth <= 1020) {
-      studioDrawer.classList.remove("open");
-      studioFab.classList.remove("active");
+      studioDrawer.classList.remove("open"); studioFab.classList.remove("active");
     }
   });
   document.getElementById("chat-close").addEventListener("click", () => {
-    chatWidget.classList.remove("open");
-    chatFab.classList.remove("active");
+    chatWidget.classList.remove("open"); chatFab.classList.remove("active");
   });
 
   studioThemeBtns.forEach((btn) => btn.addEventListener("click", (e) => {
@@ -688,17 +944,46 @@
     spawnSmallRipple(e.clientX || window.innerWidth * 0.25, e.clientY || window.innerHeight * 0.6, 0.95);
     AudioEngine.chime(587.33);
   }));
+  weatherPresetBtns.forEach((btn) => btn.addEventListener("click", () => applyWeatherPreset(btn.dataset.weather)));
   studioMethodBtns.forEach((btn) => btn.addEventListener("click", () => setMethodology(btn.dataset.smethod)));
   studioParticleBtns.forEach((btn) => btn.addEventListener("click", () => setParticleStyle(btn.dataset.sparticle)));
 
+  document.getElementById("tog-petals").addEventListener("click", () => {
+    WorldState.petalsFalling = !WorldState.petalsFalling;
+    WorldState.fallSpeed = WorldState.petalsFalling ? 1.65 : 0.8;
+    if (WorldState.petalsFalling) setParticleStyle("petals");
+    syncWeatherToggles();
+  });
+  document.getElementById("tog-rain").addEventListener("click", () => {
+    WorldState.rainEnabled = !WorldState.rainEnabled;
+    syncWeatherToggles();
+  });
+  document.getElementById("tog-wind").addEventListener("click", () => {
+    WorldState.heavyWind = !WorldState.heavyWind;
+    setWindForce(WorldState.heavyWind ? 2.25 : 0.35);
+  });
+  document.getElementById("tog-thunder").addEventListener("click", () => {
+    WorldState.autoThunder = !WorldState.autoThunder;
+    if (WorldState.autoThunder) triggerLightning();
+    syncWeatherToggles();
+  });
+
+  document.getElementById("st-rng-wind").addEventListener("input", (e) => setWindForce(parseFloat(e.target.value)));
+  document.getElementById("st-rng-rain").addEventListener("input", (e) => {
+    WorldState.rainAmount = parseFloat(e.target.value);
+    rUniforms.uRainDensity.value = WorldState.rainAmount;
+    document.getElementById("st-lbl-rain").textContent = WorldState.rainAmount.toFixed(2);
+  });
+  document.getElementById("st-rng-depth").addEventListener("input", (e) => {
+    WorldState.depthFog = parseFloat(e.target.value);
+    bgUniforms.uDepthFog.value = WorldState.depthFog;
+    document.getElementById("st-lbl-depth").textContent = WorldState.depthFog.toFixed(2);
+  });
   document.getElementById("st-rng-fold").addEventListener("input", (e) => setFoldDensity(parseFloat(e.target.value)));
   document.getElementById("st-rng-vel").addEventListener("input", (e) => setFlowVelocity(parseFloat(e.target.value)));
   document.getElementById("st-rng-bloom").addEventListener("input", (e) => setBloom(parseFloat(e.target.value)));
-  document.getElementById("st-rng-bright").addEventListener("input", (e) => {
-    WorldState.particleBrightness = parseFloat(e.target.value);
-    document.getElementById("st-lbl-bright").textContent = WorldState.particleBrightness.toFixed(2);
-  });
 
+  document.getElementById("st-lightning-btn").addEventListener("click", triggerLightning);
   document.getElementById("st-pulse-btn").addEventListener("click", () => {
     spawnSmallRipple(window.innerWidth * 0.5, window.innerHeight * 0.5, 1.35);
     AudioEngine.chime(659.25);
@@ -706,18 +991,19 @@
   document.getElementById("st-reset-btn").addEventListener("click", () => {
     setThemeSelection(document.body.dataset.lockTheme === "true" ? defaultThemeKey : "auto");
     setMethodology("drift");
-    setParticleStyle("auto");
+    applyWeatherPreset("calm");
+    WorldState.depthFog = 0.7;
+    bgUniforms.uDepthFog.value = 0.7;
+    document.getElementById("st-rng-depth").value = 0.7;
+    document.getElementById("st-lbl-depth").textContent = "0.70";
     setFoldDensity(2.2);
     setFlowVelocity(1.0);
     setBloom(0.42);
-    WorldState.particleBrightness = 1.0;
-    document.getElementById("st-rng-bright").value = 1.0;
-    document.getElementById("st-lbl-bright").textContent = "1.00";
     showToast("STUDIO RESET TO DEFAULTS");
   });
 
   // =========================================================
-  // SMART CLIENT-SIDE PORTFOLIO CHATBOT (ZERO API KEYS)
+  // PORTFOLIO CHATBOT (CV + LIVE THEME & WEATHER COMMANDS)
   // =========================================================
   const chatMessages = document.getElementById("chat-messages");
   const chatForm = document.getElementById("chat-form");
@@ -734,37 +1020,52 @@
   function respondToUser(raw) {
     const q = raw.toLowerCase();
 
-    // Live Theme & Mode Commands
-    if (q.includes("sakura")) { setThemeSelection("sakura"); return "Switched the background to <strong>Sakura Etherea</strong> 🌸"; }
-    if (q.includes("red") || q.includes("crimson")) { setThemeSelection("redVelvet"); return "Switched the background to <strong>Red Velvet Noir</strong>."; }
-    if (q.includes("purple") || q.includes("violet")) { setThemeSelection("purpleVelvet"); return "Switched the background to <strong>Purple Velvet Astral</strong>."; }
-    if (q.includes("emerald") || q.includes("green")) { setThemeSelection("emeraldVelvet"); return "Switched the background to <strong>Emerald Velvet</strong>."; }
-    if (q.includes("gold") || q.includes("midnight")) { setThemeSelection("midnightGold"); return "Switched the background to <strong>Midnight Gold</strong> ✨"; }
-    if (q.includes("sapphire") || q.includes("blue")) { setThemeSelection("arcticSapphire"); return "Switched the background to <strong>Arctic Sapphire</strong>."; }
-    if (q.includes("minimal") || q.includes("calm")) { setMethodology("minimal"); return "Activated <strong>Minimal Calm</strong> background mode."; }
-    if (q.includes("aurora")) { setMethodology("aurora"); return "Activated <strong>Aurora Veil</strong> background curtains."; }
-    if (q.includes("auto")) { setThemeSelection("auto"); return "Restored <strong>Auto Scroll Sync</strong> across themes."; }
+    // Weather & Visual Commands
+    if (q.includes("storm") || q.includes("thunder") || q.includes("lightning")) {
+      applyWeatherPreset("storm");
+      return "Activated <strong>Thunderstorm</strong> ⚡ (rain, heavy wind, and lightning strikes—turn Audio ON to hear thunder!).";
+    }
+    if (q.includes("rain")) {
+      applyWeatherPreset("rain");
+      return "Activated <strong>Velvet Rain</strong> 🌧️ across the 3D field.";
+    }
+    if (q.includes("wind")) {
+      setWindForce(2.35);
+      return "Turned on <strong>Heavy Wind</strong> gusts.";
+    }
+    if (q.includes("petal") || q.includes("shower")) {
+      applyWeatherPreset("petals");
+      return "Activated <strong>Sakura Falling Petals</strong> 🌸";
+    }
+    if (q.includes("calm") || q.includes("clear")) {
+      applyWeatherPreset("calm");
+      return "Restored <strong>Calm Breeze</strong> atmosphere.";
+    }
+    if (q.includes("sakura")) { setThemeSelection("sakura"); return "Switched theme to <strong>Sakura Etherea</strong> 🌸"; }
+    if (q.includes("red") || q.includes("crimson")) { setThemeSelection("redVelvet"); return "Switched theme to <strong>Red Velvet Noir</strong>."; }
+    if (q.includes("purple") || q.includes("violet")) { setThemeSelection("purpleVelvet"); return "Switched theme to <strong>Purple Velvet Astral</strong>."; }
+    if (q.includes("emerald") || q.includes("green")) { setThemeSelection("emeraldVelvet"); return "Switched theme to <strong>Emerald Velvet</strong>."; }
+    if (q.includes("gold") || q.includes("midnight")) { setThemeSelection("midnightGold"); return "Switched theme to <strong>Midnight Gold</strong> ✨"; }
+    if (q.includes("sapphire") || q.includes("blue")) { setThemeSelection("arcticSapphire"); return "Switched theme to <strong>Arctic Sapphire</strong>."; }
+    if (q.includes("minimal")) { setMethodology("minimal"); return "Activated <strong>Minimal Calm</strong> background."; }
 
-    // Grounded CV Answers
+    // Grounded CV Info
     if (q.includes("stack") || q.includes("skill") || q.includes("laravel") || q.includes("php") || q.includes("web") || q.includes("tech")) {
       return "Hammad works with <strong>HTML5, CSS3, JavaScript, PHP, Laravel, MySQL, JSON, backend integrations, WordPress</strong>, plus junior-level <strong>ASP.NET</strong>, Microsoft Office, and <strong>12+ years</strong> of computer &amp; systems experience.";
     }
     if (q.includes("sky") || q.includes("wheel") || q.includes("work") || q.includes("experience") || q.includes("business") || q.includes("retail")) {
       return "At <strong>Sky Wheels</strong> (family-owned rims &amp; tyres specialist), Hammad served <strong>5–7 years as Co-Owner (Retail &amp; Wholesale Operations)</strong>—handling showroom retail, consultative sales, product knowledge, and wholesale workflows.";
     }
-    if (q.includes("edu") || q.includes("aptech") || q.includes("school") || q.includes("study") || q.includes("learn")) {
+    if (q.includes("edu") || q.includes("aptech") || q.includes("school") || q.includes("study")) {
       return "Hammad completed Intermediate / Higher Secondary at <strong>The Smart School (Gulshan-e-Iqbal Campus)</strong> and is currently pursuing ongoing software studies at <strong>Aptech</strong>.";
     }
     if (q.includes("crypto") || q.includes("mining") || q.includes("trading")) {
-      return "He also has up to <strong>2 years of past, partial experience</strong> with cryptocurrency mining setups and trading.";
+      return "He has up to <strong>2 years of past, partial experience</strong> with cryptocurrency mining setups and trading.";
     }
-    if (q.includes("contact") || q.includes("phone") || q.includes("whatsapp") || q.includes("email") || q.includes("hire") || q.includes("available") || q.includes("remote")) {
+    if (q.includes("contact") || q.includes("phone") || q.includes("whatsapp") || q.includes("email") || q.includes("hire") || q.includes("remote")) {
       return "Hammad is available for <strong>remote (work-from-home) &amp; on-site</strong> roles.<br>• WhatsApp/Phone: <strong>0325 3453082</strong><br>• Email: <strong>hmzalt41@gmail.com</strong> or <strong>hammad.abrar@hotmail.com</strong>";
     }
-    if (q.includes("github") || q.includes("linkedin") || q.includes("link")) {
-      return "Find Hammad on <strong>GitHub</strong> (github.com/hammad6y) and <strong>LinkedIn</strong> (linkedin.com/in/hammad-abrar-5628a63a7).";
-    }
-    return "I can tell you about Hammad’s <strong>tech stack (PHP/Laravel/MySQL)</strong>, <strong>Sky Wheels (5–7 yrs)</strong>, <strong>12+ yrs systems background</strong>, <strong>education (Aptech)</strong>, or <strong>contact info</strong>—or try typing <em>\"try gold theme\"</em>!";
+    return "Ask me about Hammad’s <strong>tech stack</strong>, <strong>Sky Wheels (5–7 yrs)</strong>, <strong>education</strong>, or <strong>contact info</strong>—or try weather commands like <em>\"thunderstorm\"</em>, <em>\"rain\"</em>, or <em>\"sakura petals\"</em>!";
   }
 
   function handleChatQuery(text) {
@@ -774,7 +1075,7 @@
     setTimeout(() => {
       appendMsg(respondToUser(clean), "bot");
       AudioEngine.chime(659.25);
-    }, 220);
+    }, 200);
   }
 
   chatForm.addEventListener("submit", (e) => {
@@ -782,7 +1083,6 @@
     handleChatQuery(chatInput.value);
     chatInput.value = "";
   });
-
   document.querySelectorAll(".q-chip").forEach((chip) => {
     chip.addEventListener("click", () => handleChatQuery(chip.dataset.ask));
   });
@@ -798,7 +1098,6 @@
     setThemeSelection(btn.dataset.theme);
     spawnSmallRipple(e.clientX || window.innerWidth * 0.5, e.clientY || 60, 0.9);
   }));
-
   methodBtns.forEach((btn) => btn.addEventListener("click", (e) => {
     setMethodology(btn.dataset.method);
     spawnSmallRipple(e.clientX || window.innerWidth * 0.5, e.clientY || window.innerHeight - 60, 0.95);
@@ -809,7 +1108,6 @@
     spawnSmallRipple(e.clientX || window.innerWidth * 0.5, e.clientY || window.innerHeight * 0.5, 1.3);
     AudioEngine.chime(659.25);
   });
-
   const finalePulseBtn = document.getElementById("finale-pulse-btn");
   if (finalePulseBtn) finalePulseBtn.addEventListener("click", (e) => {
     spawnSmallRipple(e.clientX || window.innerWidth * 0.5, e.clientY || window.innerHeight * 0.5, 1.35);
@@ -818,19 +1116,14 @@
 
   const startBtn = document.getElementById("start-journey-btn");
   if (startBtn) startBtn.addEventListener("click", () => scrollToSection(1));
-
   const jumpContactBtn = document.getElementById("jump-contact-btn");
   if (jumpContactBtn) jumpContactBtn.addEventListener("click", () => scrollToSection(5));
-
   const toOriginBtn = document.getElementById("to-origin-btn");
   if (toOriginBtn) toOriginBtn.addEventListener("click", () => {
-    setThemeSelection("auto");
-    setMethodology("drift");
-    scrollToSection(0);
+    setThemeSelection("auto"); setMethodology("drift"); scrollToSection(0);
   });
 
   railBtns.forEach((btn) => btn.addEventListener("click", () => scrollToSection(parseInt(btn.dataset.sec, 10))));
-
   const audioBtn = document.getElementById("audio-btn");
   if (audioBtn) audioBtn.addEventListener("click", function () {
     AudioEngine.toggle(this, document.getElementById("audio-label"));
@@ -926,29 +1219,12 @@
     const w = window.innerWidth, h = window.innerHeight, aspect = w / h, pr = Math.min(window.devicePixelRatio, 2);
     camera.aspect = aspect; camera.updateProjectionMatrix();
     renderer.setSize(w, h); renderer.setPixelRatio(pr);
-    bgUniforms.uAspect.value = aspect; pUniforms.uAspect.value = aspect; pUniforms.uPixelRatio.value = pr;
+    bgUniforms.uAspect.value = aspect; pUniforms.uAspect.value = aspect;
+    pUniforms.uPixelRatio.value = pr; rUniforms.uPixelRatio.value = pr;
     if (composer) composer.setSize(w, h);
     if (bloomPass) bloomPass.resolution.set(w, h);
     measureSections();
   });
-
-  const clock = new THREE.Clock();
-  let shaderTime = 0;
-  const curCamPos = PERSPECTIVES[0].pos.clone();
-  const curLookAt = PERSPECTIVES[0].look.clone();
-
-  function damp(c, t, l, dt) { return THREE.MathUtils.lerp(c, t, 1 - Math.exp(-l * dt)); }
-
-  function computeSectionFloat(scrollY) {
-    if (sectionTops.length < 2) return 0;
-    if (scrollY <= sectionTops[0]) return 0;
-    for (let i = 0; i < sectionTops.length - 1; i++) {
-      if (scrollY <= sectionTops[i + 1]) {
-        return i + (scrollY - sectionTops[i]) / Math.max(1, sectionTops[i + 1] - sectionTops[i]);
-      }
-    }
-    return sectionTops.length - 1;
-  }
 
   const radarReadout = document.getElementById("radar-readout");
   document.querySelectorAll("[data-radar]").forEach((node) => {
@@ -966,10 +1242,72 @@
     });
   });
 
+  // =========================================================
+  // RENDER LOOP
+  // =========================================================
+  const clock = new THREE.Clock();
+  let shaderTime = 0, windScroll = 0, fallScroll = 0, rainFallScroll = 0, rainWindScroll = 0;
+  let smoothWind = 0.35;
+  const curCamPos = PERSPECTIVES[0].pos.clone();
+  const curLookAt = PERSPECTIVES[0].look.clone();
+
+  function damp(c, t, l, dt) { return THREE.MathUtils.lerp(c, t, 1 - Math.exp(-l * dt)); }
+
+  function computeSectionFloat(scrollY) {
+    if (sectionTops.length < 2) return 0;
+    if (scrollY <= sectionTops[0]) return 0;
+    for (let i = 0; i < sectionTops.length - 1; i++) {
+      if (scrollY <= sectionTops[i + 1]) {
+        return i + (scrollY - sectionTops[i]) / Math.max(1, sectionTops[i + 1] - sectionTops[i]);
+      }
+    }
+    return sectionTops.length - 1;
+  }
+
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
     shaderTime += dt * WorldState.flowVelocity;
+
+    // Smooth Wind & Rain Integration (zero teleporting!)
+    smoothWind = damp(smoothWind, WorldState.windForce, 3.2, dt);
+    windScroll += dt * (0.42 + smoothWind * 3.4);
+    fallScroll += dt * (0.45 + WorldState.fallSpeed * (WorldState.petalsFalling ? 1.45 : 0.45));
+    rainFallScroll += dt * (11.0 + smoothWind * 2.5);
+    rainWindScroll += dt * (smoothWind * 3.6);
+
+    bgUniforms.uWindScroll.value = windScroll;
+    pUniforms.uWindScroll.value = windScroll;
+    pUniforms.uFallScroll.value = fallScroll;
+    pUniforms.uWind.value = smoothWind;
+    pUniforms.uFlutterBoost.value = damp(pUniforms.uFlutterBoost.value, WorldState.petalsFalling ? 1.0 : 0.0, 4.0, dt);
+
+    rUniforms.uRainFallScroll.value = rainFallScroll;
+    rUniforms.uRainWindScroll.value = rainWindScroll;
+    rUniforms.uWind.value = smoothWind;
+    rUniforms.uRainMix.value = damp(rUniforms.uRainMix.value, WorldState.rainEnabled ? 1.0 : 0.0, 4.0, dt);
+
+    // Auto Lightning Timer + Multi-Flicker Envelope
+    if (WorldState.autoThunder) {
+      WorldState.nextThunderAt -= dt;
+      if (WorldState.nextThunderAt <= 0) {
+        triggerLightning();
+        WorldState.nextThunderAt = 4.0 + Math.random() * 5.5;
+      }
+    }
+    if (WorldState.lightningAge < 0.75) {
+      WorldState.lightningAge += dt;
+      const a = WorldState.lightningAge;
+      const flicker1 = Math.exp(-a * 16.0);
+      const flicker2 = a > 0.11 ? Math.exp(-(a - 0.11) * 10.0) * 0.85 : 0.0;
+      WorldState.lightningFlash = Math.min(1.0, flicker1 + flicker2);
+    } else {
+      WorldState.lightningFlash = 0.0;
+    }
+    bgUniforms.uLightningFlash.value = WorldState.lightningFlash;
+    bgUniforms.uBoltSeed.value = WorldState.boltSeed;
+    bgUniforms.uBoltX.value = WorldState.boltX;
+    rUniforms.uLightningFlash.value = WorldState.lightningFlash;
 
     if (WorldState.cursorInit && cDot && cRing) {
       dotX = damp(dotX, rawX, 24, dt); dotY = damp(dotY, rawY, 24, dt);
@@ -1006,8 +1344,8 @@
     bgUniforms.uGlowB.value.lerp(targetTheme.glowB, colorAlpha);
     pUniforms.uGlowA.value.copy(bgUniforms.uGlowA.value);
     pUniforms.uGlowB.value.copy(bgUniforms.uGlowB.value);
+    rUniforms.uGlowB.value.copy(bgUniforms.uGlowB.value);
 
-    // Particle Style Override
     let targetPetal = targetTheme.petalAmount;
     let targetBright = WorldState.particleBrightness;
     if (WorldState.particleStyle === "petals") targetPetal = 1.0;
