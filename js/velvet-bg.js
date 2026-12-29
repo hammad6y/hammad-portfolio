@@ -1007,67 +1007,197 @@
   });
 
   // =========================================================
-  // PORTFOLIO CHATBOT
+  // =========================================================
+  // HUMAN-LIKE CONVERSATIONAL PORTFOLIO AGENT
   // =========================================================
   const chatMessages = document.getElementById("chat-messages");
   const chatForm = document.getElementById("chat-form");
   const chatInput = document.getElementById("chat-input");
 
-  function appendMsg(text, sender) {
+  const ChatMemory = {
+    userName: null,
+    lastTopic: null,
+    pendingAction: null,
+    isTyping: false,
+  };
+
+  function pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function appendMsg(html, sender) {
     const div = document.createElement("div");
     div.className = `msg ${sender}`;
-    div.innerHTML = text;
+    div.innerHTML = html;
     chatMessages.appendChild(div);
     chatMessages.scrollTop = chatMessages.scrollHeight;
   }
 
-  function respondToUser(raw) {
-    const q = raw.toLowerCase();
+  function showTypingBubble() {
+    const div = document.createElement("div");
+    div.className = "typing-bubble";
+    div.id = "typing-indicator";
+    div.innerHTML = "<span></span><span></span><span></span>";
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
 
+  function removeTypingBubble() {
+    const el = document.getElementById("typing-indicator");
+    if (el) el.remove();
+  }
+
+  function buildHumanReply(raw) {
+    const q = raw.toLowerCase().trim();
+    const namePrefix = ChatMemory.userName ? `${ChatMemory.userName}, ` : "";
+
+    // Remember visitor's name ("I'm Ali" / "my name is Sara")
+    const nameMatch = raw.match(/(?:my name is|i'm|i am|call me)\s+([a-zA-Z]{2,20})/i);
+    if (nameMatch && !["looking", "hiring", "interested", "here", "good", "fine", "great"].includes(nameMatch[1].toLowerCase())) {
+      ChatMemory.userName = nameMatch[1].charAt(0).toUpperCase() + nameMatch[1].slice(1).toLowerCase();
+      return `Nice to meet you, <strong>${ChatMemory.userName}</strong>! 😊 How can I help you today—looking to learn about Hammad’s tech work, his experience at Sky Wheels, or how to reach him?`;
+    }
+
+    // Handle "yes / sure / ok" follow-ups
+    if (/^(yes|yeah|yep|sure|ok|okay|please|go ahead|do it)\b/.test(q) && ChatMemory.pendingAction) {
+      const act = ChatMemory.pendingAction;
+      ChatMemory.pendingAction = null;
+      if (act === "goSkyWheels") {
+        return `Here you go—click below to open the dedicated Sky Wheels page! <div class="chat-inline-actions"><a href="skywheels.html" class="chat-inline-btn">Open Sky Wheels →</a></div>`;
+      }
+      if (act === "goProjects") {
+        return `Awesome—here is the link to his Web &amp; Systems projects page: <div class="chat-inline-actions"><a href="projects.html" class="chat-inline-btn">Open Projects →</a></div>`;
+      }
+      if (act === "tryStorm") {
+        applyWeatherPreset("storm");
+        return `Done! ⚡ I’ve turned on the thunderstorm—if you toggle <strong>Audio On</strong> at the top right, you’ll hear the thunder too.`;
+      }
+    }
+
+    // Handle "tell me more" / follow-up elaboration
+    if (q.includes("more") || q.includes("detail") || q.includes("elaborate") || q.includes("else")) {
+      if (ChatMemory.lastTopic === "stack") {
+        return `On the technical side, ${namePrefix}he’s comfortable working across frontend UI (<strong>HTML5, CSS3, JavaScript</strong>) and server-side <strong>PHP / Laravel</strong> with <strong>MySQL &amp; JSON</strong> integrations—plus WordPress, junior-level ASP.NET, and <strong>12+ years</strong> of hands-on PC/OS troubleshooting. <div class="chat-inline-actions"><a href="projects.html" class="chat-inline-btn">View Projects Page →</a></div>`;
+      }
+      if (ChatMemory.lastTopic === "skywheels") {
+        return `At Sky Wheels, he wasn’t just observing—as Co-Owner over <strong>5–7 years</strong>, he handled customer-facing advisory on rims &amp; tyres, consultative sales, and wholesale order workflows. That’s why he brings strong commercial awareness to tech roles too! <div class="chat-inline-actions"><a href="skywheels.html" class="chat-inline-btn">Open Sky Wheels Page →</a></div>`;
+      }
+    }
+
+    // Natural Greetings & Small Talk
+    if (/^(hi|hello|hey|salam|assalam|aoa|yo|greetings)\b/.test(q)) {
+      return pick([
+        `Hey ${ChatMemory.userName || "there"}! 👋 Great to have you here. Are you exploring Hammad’s profile for a role, checking out his builds, or testing the customizer?`,
+        `Hello${ChatMemory.userName ? " " + ChatMemory.userName : ""}! Welcome to Hammad’s portfolio. Feel free to ask me anything about his background or tell me to switch up the weather &amp; colors!`
+      ]);
+    }
+    if (q.includes("how are you") || q.includes("how r u")) {
+      return `I’m doing great, thanks for asking! 😊 Ready to walk you through Hammad’s work whenever you are. What would you like to know?`;
+    }
+    if (q.includes("thank") || q.includes("thx")) {
+      return pick([
+        `You’re very welcome${ChatMemory.userName ? ", " + ChatMemory.userName : ""}! Let me know if you need anything else.`,
+        `Anytime! Happy to help. 😊`
+      ]);
+    }
+    if (q.includes("cool") || q.includes("nice") || q.includes("awesome") || q.includes("amazing") || q.includes("love it")) {
+      return `Thank you! Hammad built this whole site with custom GLSL shaders and zero external images—want to see what happens during a thunderstorm? <div class="chat-inline-actions"><button type="button" class="chat-inline-btn" data-chat-act="storm">Try Thunderstorm ⚡</button></div>`;
+    }
+    if (q.includes("who are you") || q.includes("your name")) {
+      return `I’m Hammad’s virtual studio assistant! I know his full CV, links, and I can even control the site’s weather and colors for you.`;
+    }
+
+    // Weather & Visual Commands
     if (q.includes("storm") || q.includes("thunder") || q.includes("lightning")) {
       applyWeatherPreset("storm");
-      return "Activated <strong>Thunderstorm</strong> ⚡ (rain, heavy wind, and lightning strikes—turn Audio ON to hear thunder!).";
+      return `Boom—just switched on the <strong>Thunderstorm</strong> ⚡! You’ll see lightning bolts and heavy wind-slanted rain. Turn <strong>Audio On</strong> in the top corner if you want to hear the thunder rumble.`;
     }
-    if (q.includes("rain")) { applyWeatherPreset("rain"); return "Activated <strong>Velvet Rain</strong> 🌧️ across the broad 3D field."; }
-    if (q.includes("wind")) { setWindForce(2.35); return "Turned on <strong>Heavy Wind</strong> gusts."; }
-    if (q.includes("petal") || q.includes("shower")) { applyWeatherPreset("petals"); return "Activated <strong>Petal Shower</strong> 🌸"; }
-    if (q.includes("calm") || q.includes("clear")) { applyWeatherPreset("calm"); return "Restored <strong>Calm Breeze</strong> atmosphere."; }
+    if (q.includes("rain")) {
+      applyWeatherPreset("rain");
+      return `Done! 🌧️ Enjoy the <strong>Velvet Rain</strong> drifting across the screen.`;
+    }
+    if (q.includes("wind")) {
+      setWindForce(2.35);
+      return `Turned up the <strong>Heavy Wind</strong> gusts—watch how fast the particles and rain tilt!`;
+    }
+    if (q.includes("petal") || q.includes("shower")) {
+      applyWeatherPreset("petals");
+      return `Switched on the <strong>Falling Petals</strong> shower 🌸—you can see them tumbling in 3D.`;
+    }
+    if (q.includes("calm") || q.includes("clear") || q.includes("stop rain")) {
+      applyWeatherPreset("calm");
+      return `All calm again! Restored the gentle breeze.`;
+    }
+    if (q.includes("red") || q.includes("crimson")) { setThemeSelection("redVelvet"); return `Back to signature <strong>Red Velvet Noir</strong>.`; }
+    if (q.includes("sakura") || q.includes("pink")) { setThemeSelection("sakura"); return `Switched the vibe to <strong>Sakura Etherea</strong> 🌸`; }
+    if (q.includes("purple") || q.includes("violet")) { setThemeSelection("purpleVelvet"); return `Switched to <strong>Purple Velvet Astral</strong>.`; }
+    if (q.includes("emerald") || q.includes("green")) { setThemeSelection("emeraldVelvet"); return `Switched to <strong>Emerald Velvet</strong>.`; }
+    if (q.includes("gold") || q.includes("midnight")) { setThemeSelection("midnightGold"); return `Switched to <strong>Midnight Gold</strong> ✨`; }
+    if (q.includes("sapphire") || q.includes("blue")) { setThemeSelection("arcticSapphire"); return `Switched to <strong>Arctic Sapphire</strong>.`; }
+    if (q.includes("minimal")) { setMethodology("minimal"); return `Switched to <strong>Clean Minimal</strong> mode for distraction-free reading.`; }
 
-    if (q.includes("red") || q.includes("crimson")) { setThemeSelection("redVelvet"); return "Switched theme to <strong>Red Velvet Noir</strong>."; }
-    if (q.includes("sakura")) { setThemeSelection("sakura"); return "Switched theme to <strong>Sakura Etherea</strong> 🌸"; }
-    if (q.includes("purple") || q.includes("violet")) { setThemeSelection("purpleVelvet"); return "Switched theme to <strong>Purple Velvet Astral</strong>."; }
-    if (q.includes("emerald") || q.includes("green")) { setThemeSelection("emeraldVelvet"); return "Switched theme to <strong>Emerald Velvet</strong>."; }
-    if (q.includes("gold") || q.includes("midnight")) { setThemeSelection("midnightGold"); return "Switched theme to <strong>Midnight Gold</strong> ✨"; }
-    if (q.includes("sapphire") || q.includes("blue")) { setThemeSelection("arcticSapphire"); return "Switched theme to <strong>Arctic Sapphire</strong>."; }
-    if (q.includes("minimal")) { setMethodology("minimal"); return "Activated <strong>Clean Minimal</strong> background."; }
-
-    if (q.includes("stack") || q.includes("skill") || q.includes("laravel") || q.includes("php") || q.includes("web") || q.includes("tech")) {
-      return "Hammad works with <strong>HTML5, CSS3, JavaScript, PHP, Laravel, MySQL, JSON, backend integrations, WordPress</strong>, plus junior-level <strong>ASP.NET</strong>, Microsoft Office, and <strong>12+ years</strong> of computer &amp; systems experience.";
+    // Grounded CV Topics with Follow-up Prompts & Inline Buttons
+    if (q.includes("stack") || q.includes("skill") || q.includes("laravel") || q.includes("php") || q.includes("web") || q.includes("tech") || q.includes("code") || q.includes("project")) {
+      ChatMemory.lastTopic = "stack";
+      ChatMemory.pendingAction = "goProjects";
+      return `Hammad builds with <strong>HTML5, CSS3, JavaScript, PHP, Laravel, MySQL, JSON, and WordPress</strong> (plus junior-level <strong>ASP.NET</strong>), backed by <strong>12+ years</strong> of hands-on PC and systems experience. Would you like to check out his Projects page? <div class="chat-inline-actions"><a href="projects.html" class="chat-inline-btn">Open Projects →</a><a href="https://github.com/hammad6y" target="_blank" rel="noopener noreferrer" class="chat-inline-btn">GitHub ↗</a></div>`;
     }
-    if (q.includes("sky") || q.includes("wheel") || q.includes("work") || q.includes("experience") || q.includes("business") || q.includes("retail")) {
-      return "At <strong>Sky Wheels</strong> (family-owned rims &amp; tyres specialist), Hammad served <strong>5–7 years as Co-Owner (Retail &amp; Wholesale Operations)</strong>—handling showroom retail, consultative sales, product knowledge, and wholesale workflows.";
+    if (q.includes("sky") || q.includes("wheel") || q.includes("work") || q.includes("experience") || q.includes("business") || q.includes("retail") || q.includes("wholesale")) {
+      ChatMemory.lastTopic = "skywheels";
+      ChatMemory.pendingAction = "goSkyWheels";
+      return `Hammad spent <strong>5–7 years as Co-Owner of Sky Wheels</strong>, his family’s specialist rims &amp; tyres retail and wholesale business—managing showroom retail, product advisory, and wholesale workflows. Want to open the Sky Wheels showcase page? <div class="chat-inline-actions"><a href="skywheels.html" class="chat-inline-btn">Open Sky Wheels →</a></div>`;
     }
-    if (q.includes("edu") || q.includes("aptech") || q.includes("school") || q.includes("study")) {
-      return "Hammad completed Intermediate / Higher Secondary at <strong>The Smart School (Gulshan-e-Iqbal Campus)</strong> and is currently pursuing ongoing software studies at <strong>Aptech</strong>.";
+    if (q.includes("edu") || q.includes("aptech") || q.includes("school") || q.includes("study") || q.includes("degree")) {
+      ChatMemory.lastTopic = "edu";
+      return `He completed Intermediate / Higher Secondary at <strong>The Smart School (Gulshan-e-Iqbal Campus)</strong> and is currently advancing his software engineering studies at <strong>Aptech</strong>.`;
     }
     if (q.includes("crypto") || q.includes("mining") || q.includes("trading")) {
-      return "He has up to <strong>2 years of past, partial experience</strong> with cryptocurrency mining setups and trading.";
+      return `Yes—he has up to <strong>2 years of past, partial experience</strong> working with cryptocurrency mining setups and trading.`;
     }
-    if (q.includes("contact") || q.includes("phone") || q.includes("whatsapp") || q.includes("email") || q.includes("hire") || q.includes("remote")) {
-      return "Hammad is available for <strong>remote (work-from-home) &amp; on-site</strong> roles.<br>• WhatsApp/Phone: <strong>0325 3453082</strong><br>• Email: <strong>hmzalt41@gmail.com</strong> or <strong>hammad.abrar@hotmail.com</strong>";
+    if (q.includes("contact") || q.includes("phone") || q.includes("whatsapp") || q.includes("email") || q.includes("hire") || q.includes("available") || q.includes("remote") || q.includes("reach")) {
+      return `Hammad is available right now for both <strong>remote (work-from-home)</strong> and <strong>on-site</strong> opportunities! You can reach him directly here:<div class="chat-inline-actions"><a href="https://wa.me/923253453082" target="_blank" rel="noopener noreferrer" class="chat-inline-btn">WhatsApp 0325 3453082 ↗</a><button type="button" class="chat-inline-btn" data-chat-copy="hmzalt41@gmail.com">Copy Email</button></div>`;
     }
-    return "Ask me about Hammad’s <strong>tech stack</strong>, <strong>Sky Wheels (5–7 yrs)</strong>, <strong>education</strong>, or <strong>contact info</strong>—or try commands like <em>\"thunderstorm\"</em>, <em>\"rain\"</em>, or <em>\"gold\"</em>!";
+    if (q.includes("github") || q.includes("linkedin") || q.includes("link")) {
+      return `Here are his verified profiles:<div class="chat-inline-actions"><a href="https://www.linkedin.com/in/hammad-abrar-5628a63a7" target="_blank" rel="noopener noreferrer" class="chat-inline-btn">LinkedIn ↗</a><a href="https://github.com/hammad6y" target="_blank" rel="noopener noreferrer" class="chat-inline-btn">GitHub ↗</a></div>`;
+    }
+
+    return `I want to make sure I give you the right info! You can ask me about Hammad’s <strong>web &amp; Laravel skills</strong>, <strong>Sky Wheels (5–7 yrs)</strong>, <strong>education at Aptech</strong>, or <strong>contact details</strong>—or just ask me to trigger <strong>rain, thunder, or a new color</strong>. <div class="chat-inline-actions"><button type="button" class="chat-inline-btn" data-chat-act="storm">Try Thunderstorm ⚡</button><button type="button" class="chat-inline-btn" data-chat-copy="hmzalt41@gmail.com">Copy Email</button></div>`;
   }
 
   function handleChatQuery(text) {
     const clean = text.trim();
-    if (!clean) return;
+    if (!clean || ChatMemory.isTyping) return;
     appendMsg(clean.replace(/</g, "&lt;"), "user");
+    ChatMemory.isTyping = true;
+    showTypingBubble();
+
+    const replyHtml = buildHumanReply(clean);
+    const delay = Math.min(950, 420 + replyHtml.length * 1.4);
+
     setTimeout(() => {
-      appendMsg(respondToUser(clean), "bot");
+      removeTypingBubble();
+      appendMsg(replyHtml, "bot");
+      ChatMemory.isTyping = false;
       AudioEngine.chime(659.25);
-    }, 200);
+    }, delay);
   }
+
+  // Handle clickable buttons inside chat replies
+  chatMessages.addEventListener("click", async (e) => {
+    const actBtn = e.target.closest("[data-chat-act]");
+    if (actBtn && actBtn.dataset.chatAct === "storm") {
+      applyWeatherPreset("storm");
+      appendMsg("Boom—switched on the <strong>Thunderstorm</strong> ⚡!", "bot");
+      return;
+    }
+    const copyBtn = e.target.closest("[data-chat-copy]");
+    if (copyBtn) {
+      const val = copyBtn.dataset.chatCopy;
+      try { await navigator.clipboard.writeText(val); showToast(`COPIED: ${val}`); }
+      catch { showToast(`EMAIL: ${val}`); }
+      AudioEngine.chime(698.46);
+    }
+  });
 
   chatForm.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -1077,7 +1207,6 @@
   document.querySelectorAll(".q-chip").forEach((chip) => {
     chip.addEventListener("click", () => handleChatQuery(chip.dataset.ask));
   });
-
   // =========================================================
   // EXISTING PAGE CONTROLS & SYNC
   // =========================================================
