@@ -46,17 +46,50 @@
       accentGlow: "rgba(244, 162, 200, 0.4)",
       petalAmount: 0.8,
     },
+    emeraldVelvet: {
+      label: "EMERALD VELVET",
+      bgDeep: new THREE.Color("#02120c"),
+      bgMid: new THREE.Color("#083322"),
+      bgSilk: new THREE.Color("#106b49"),
+      glowA: new THREE.Color("#34d399"),
+      glowB: new THREE.Color("#a7f3d0"),
+      accentHex: "#34d399",
+      accentGlow: "rgba(52, 211, 153, 0.34)",
+      petalAmount: 0.15,
+    },
+    midnightGold: {
+      label: "MIDNIGHT GOLD",
+      bgDeep: new THREE.Color("#0c0803"),
+      bgMid: new THREE.Color("#2b1d07"),
+      bgSilk: new THREE.Color("#6e4b10"),
+      glowA: new THREE.Color("#f59e0b"),
+      glowB: new THREE.Color("#fde68a"),
+      accentHex: "#fbbf24",
+      accentGlow: "rgba(251, 191, 36, 0.34)",
+      petalAmount: 0.1,
+    },
+    arcticSapphire: {
+      label: "ARCTIC SAPPHIRE",
+      bgDeep: new THREE.Color("#030816"),
+      bgMid: new THREE.Color("#0a1d47"),
+      bgSilk: new THREE.Color("#174596"),
+      glowA: new THREE.Color("#38bdf8"),
+      glowB: new THREE.Color("#bae6fd"),
+      accentHex: "#38bdf8",
+      accentGlow: "rgba(56, 189, 248, 0.34)",
+      petalAmount: 0.2,
+    },
   };
 
   const defaultThemeKey = document.body.dataset.defaultTheme || "sakura";
-  const AUTO_THEME_BY_SEC = [
-    "sakura",
-    "redVelvet",
-    "purpleVelvet",
-    "sakura",
-    "redVelvet",
-    "convergence",
-  ];
+const AUTO_THEME_BY_SEC = [
+  "sakura",
+  "redVelvet",
+  "purpleVelvet",
+  "emeraldVelvet",
+  "midnightGold",
+  "convergence",
+];
 
   const PERSPECTIVES = [
     {
