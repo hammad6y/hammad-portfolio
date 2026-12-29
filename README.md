@@ -57,7 +57,6 @@ hammad-portfolio/
 
 ## Contact
 
-- **Phone / WhatsApp:** `0325 3453082`
 - **Primary Email:** `hmzalt41@gmail.com`
 - **Secondary Email:** `hammad.abrar@hotmail.com`
 - **Availability:** Remote (Work-from-Home) & On-Site Opportunities
