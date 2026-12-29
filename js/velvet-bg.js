@@ -180,8 +180,8 @@
   }
 
   // Audio Engine
-  const AudioEngine = {
-    ctx: null, master: null, enabled: false,
+const AudioEngine = {
+    ctx: null, master: null, analyser: null, freqData: null, enabled: false,
     toggle(btn, labelEl) {
       try {
         if (!this.ctx) {
@@ -190,7 +190,14 @@
           this.ctx = new AC();
           this.master = this.ctx.createGain();
           this.master.gain.value = 0;
-          this.master.connect(this.ctx.destination);
+
+          this.analyser = this.ctx.createAnalyser();
+          this.analyser.fftSize = 128;
+          this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+
+          this.master.connect(this.analyser);
+          this.analyser.connect(this.ctx.destination);
+
           const lpf = this.ctx.createBiquadFilter();
           lpf.type = "lowpass"; lpf.frequency.value = 340; lpf.connect(this.master);
           [174.61, 220.0, 261.63, 329.63].forEach((freq) => {
@@ -222,7 +229,7 @@
         osc.type = "sine"; osc.frequency.setValueAtTime(freq, now);
         osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + 0.4);
         g.gain.setValueAtTime(0.11, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-        osc.connect(g); g.connect(this.ctx.destination);
+        osc.connect(g); g.connect(this.analyser || this.ctx.destination);
         osc.start(now); osc.stop(now + 0.48);
       } catch (e) {}
     },
@@ -249,7 +256,7 @@
         gain.gain.setValueAtTime(0.01, this.ctx.currentTime);
         gain.gain.linearRampToValueAtTime(0.55, this.ctx.currentTime + 0.08);
         gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 2.35);
-        src.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+        src.connect(filter); filter.connect(gain); gain.connect(this.analyser || this.ctx.destination);
         src.start();
       } catch (e) {}
     },
@@ -617,6 +624,67 @@
     `,
   });
   scene.add(new THREE.Points(rGeo, rMat));
+  
+  // LAYER 4: 3D FLOATING NEON SOUND WAVE (HERO SPACE)
+  const hasHeroSec = Boolean(document.getElementById("sec-0"));
+  const waveGroup = new THREE.Group();
+  const waveLines = [];
+  const WAVE_LINE_COUNT = 14;
+  const WAVE_SEGS = 120;
+  const WAVE_WIDTH = 6.8;
+  let wavePulse = 0.0;
+
+  if (hasHeroSec) {
+    const neonPalette = [
+      new THREE.Color(1.45, 0.22, 0.42),
+      new THREE.Color(1.35, 0.45, 1.45),
+      new THREE.Color(0.25, 1.25, 1.55),
+      new THREE.Color(1.50, 1.15, 0.25),
+    ];
+
+    for (let l = 0; l < WAVE_LINE_COUNT; l++) {
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(WAVE_SEGS * 3);
+      const col = new Float32Array(WAVE_SEGS * 3);
+      const layerRatio = l / (WAVE_LINE_COUNT - 1);
+
+      for (let i = 0; i < WAVE_SEGS; i++) {
+        const u = i / (WAVE_SEGS - 1);
+        pos[i * 3] = (u - 0.5) * WAVE_WIDTH;
+        pos[i * 3 + 1] = 0;
+        pos[i * 3 + 2] = (layerRatio - 0.5) * 2.2;
+
+        const cPos = (u * 2.4 + layerRatio * 0.9) % 3.0;
+        const cIdx = Math.floor(cPos);
+        const cFrac = cPos - cIdx;
+        const cA = neonPalette[cIdx % neonPalette.length];
+        const cB = neonPalette[(cIdx + 1) % neonPalette.length];
+        col[i * 3] = THREE.MathUtils.lerp(cA.r, cB.r, cFrac);
+        col[i * 3 + 1] = THREE.MathUtils.lerp(cA.g, cB.g, cFrac);
+        col[i * 3 + 2] = THREE.MathUtils.lerp(cA.b, cB.b, cFrac);
+      }
+
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+
+      const distFromCenter = Math.abs(layerRatio - 0.5) * 2.0;
+      const mat = new THREE.LineBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.85 * (1.0 - distFromCenter * 0.65),
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+
+      const line = new THREE.Line(geo, mat);
+      waveGroup.add(line);
+      waveLines.push({ line, geo, mat, layerRatio, baseOpacity: 0.85 * (1.0 - distFromCenter * 0.65) });
+    }
+
+    waveGroup.position.set(window.innerWidth > 1020 ? 3.2 : 0.0, window.innerWidth > 1020 ? 0.55 : -1.8, 1.8);
+    scene.add(waveGroup);
+    window.addEventListener("click", () => { wavePulse = 1.0; });
+  }
 
   // =========================================================
   // TABBED STUDIO FX CUSTOMIZER + PORTFOLIO CHATBOT
@@ -1524,7 +1592,58 @@
       camera.fov = damp(camera.fov, targetFov, 5.0, dt);
       camera.updateProjectionMatrix();
     }
+if (hasHeroSec && waveLines.length) {
+      const heroVis = Math.max(0.0, 1.0 - THREE.MathUtils.smoothstep(secFloat, 0.12, 0.78));
+      waveGroup.visible = heroVis > 0.01;
+      if (waveGroup.visible) {
+        const isDesktop = window.innerWidth > 1020;
+        const targetWX = isDesktop ? 3.2 : 0.0;
+        const targetWY = isDesktop ? 0.55 + Math.sin(shaderTime * 1.1) * 0.16 : -1.8;
+        waveGroup.position.x = damp(waveGroup.position.x, targetWX + WorldState.mouseSmooth.x * 0.35, 4.0, dt);
+        waveGroup.position.y = damp(waveGroup.position.y, targetWY + WorldState.mouseSmooth.y * 0.25, 4.0, dt);
+        waveGroup.rotation.y = damp(waveGroup.rotation.y, -0.32 + WorldState.mouseSmooth.x * 0.28, 4.5, dt);
+        waveGroup.rotation.x = damp(waveGroup.rotation.x, 0.18 - WorldState.mouseSmooth.y * 0.22, 4.5, dt);
+        waveGroup.rotation.z = Math.sin(shaderTime * 0.6) * 0.05;
 
+        wavePulse = damp(wavePulse, 0.0, 3.0, dt);
+        if (AudioEngine.enabled && AudioEngine.analyser && AudioEngine.freqData) {
+          AudioEngine.analyser.getByteFrequencyData(AudioEngine.freqData);
+        }
+
+        const cursorFocus = (WorldState.mouseSmooth.x - 0.32) * 3.5;
+
+        for (let l = 0; l < waveLines.length; l++) {
+          const item = waveLines[l];
+          const posAttr = item.geo.attributes.position;
+          const arr = posAttr.array;
+          const phase = item.layerRatio * Math.PI * 2.2;
+          const depthScale = 1.0 - Math.abs(item.layerRatio - 0.5) * 0.55;
+
+          item.mat.opacity = item.baseOpacity * heroVis;
+
+          for (let i = 0; i < WAVE_SEGS; i++) {
+            const x = arr[i * 3];
+            const u = i / (WAVE_SEGS - 1);
+            const env = Math.exp(-x * x * 0.16);
+
+            let audioBoost = 0.0;
+            if (AudioEngine.enabled && AudioEngine.freqData) {
+              const bin = Math.min(AudioEngine.freqData.length - 1, Math.floor(u * 48));
+              audioBoost = (AudioEngine.freqData[bin] / 255.0) * 1.15;
+            }
+
+            const cursorBoost = Math.exp(-Math.pow(x - cursorFocus, 2) * 0.7) * 0.55;
+            const amp = (0.72 + audioBoost + cursorBoost + wavePulse * 0.85) * env * depthScale;
+
+            arr[i * 3 + 1] =
+              Math.sin(x * 2.1 - shaderTime * 3.6 + phase) * 0.55 * amp +
+              Math.sin(x * 4.8 + shaderTime * 5.2 - phase * 0.7) * 0.28 * amp +
+              Math.cos(x * 9.2 - shaderTime * 7.5 + phase) * 0.12 * amp;
+          }
+          posAttr.needsUpdate = true;
+        }
+      }
+    }
     if (composer) composer.render();
     else renderer.render(scene, camera);
   }
