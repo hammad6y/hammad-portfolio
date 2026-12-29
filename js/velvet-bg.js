@@ -341,7 +341,7 @@
           vec3 col = mix(uBgDeep, uBgMid, smoothstep(0.15, 0.65, silk));
           col = mix(col, uBgSilk, smoothstep(0.48, 0.88, silk));
           col += uGlowA * pow(smoothstep(0.55, 0.95, silk), 2.4) * 0.24;
-          col += mix(uGlowA, uGlowB, 0.5) * exp(-distM * 2.8) * (0.45 + 0.55 * silk) * 0.16;
+          col += mix(uGlowA, uGlowB, 0.5) * exp(-distM * 4.8) * (0.45 + 0.55 * silk) * 0.07;
           col += vec3(1.0, 0.98, 1.0) * entRing * 1.05;
           col += mix(uGlowB, vec3(1.0), 0.55) * smallGlow * 0.9;
           gl_FragColor = vec4(col, 1.0);
