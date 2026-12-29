@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HAMMAD ABRAR // Sky Wheels — Retail &amp; Wholesale Operations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-default-theme="redVelvet" data-lock-theme="true">
+
+  <div class="scroll-progress" id="scroll-progress"></div>
+  <div id="stage"><canvas id="webgl-canvas"></canvas></div>
+  <div class="atmosphere-vignette"></div>
+  <div class="cursor-dot" id="cursor-dot"></div>
+  <div class="cursor-ring" id="cursor-ring"><span id="cursor-text"></span></div>
+
+  <header class="hud-top">
+    <a href="index.html" class="brand interactive" data-cursor="HOME" style="color:inherit;text-decoration:none;">
+      <div class="brand-gem"><span></span></div>
+      <div>
+        <span class="brand-title">HAMMAD ABRAR</span>
+        <span class="brand-sub" id="dimension-readout">LOCKED // RED VELVET NOIR</span>
+      </div>
+    </a>
+
+    <nav class="nav-links">
+      <a href="index.html" class="nav-link interactive" data-cursor="HOME">Home</a>
+      <a href="projects.html" class="nav-link interactive" data-cursor="WORK">Projects</a>
+      <a href="skywheels.html" class="nav-link active interactive" data-cursor="OPS">Sky Wheels</a>
+    </nav>
+
+    <button type="button" class="audio-btn interactive" id="audio-btn" data-cursor="SOUND">
+      <div class="eq"><i></i><i></i><i></i></div>
+      <span id="audio-label">AUDIO OFF</span>
+    </button>
+  </header>
+
+  <main>
+    <section class="world-sec">
+      <div class="sec-inner">
+        <div class="eyebrow">Commercial Enterprise — 5–7 Years Co-Owner</div>
+        <h1 class="hero-title">SKY <span class="serif-italic">Wheels</span></h1>
+        <p class="lead">
+          Specialist rims and tyres retail &amp; wholesale business owned by the family—where Hammad built hands-on commercial leadership, customer advisory skills, and wholesale operational workflows.
+        </p>
+
+        <div class="kpi-grid" style="grid-template-columns: repeat(3, minmax(160px, 240px));">
+          <div class="kpi-card"><strong>5–7 YRS</strong><span>ACTIVE CO-OWNERSHIP</span></div>
+          <div class="kpi-card"><strong>B2C + B2B</strong><span>RETAIL &amp; WHOLESALE</span></div>
+          <div class="kpi-card"><strong>RIMS &amp; TYRES</strong><span>SPECIALIST INVENTORY</span></div>
+        </div>
+
+        <div class="skills-matrix" style="margin-top:32px;">
+          <div class="skill-tile">
+            <span class="skill-cat">SHOWROOM OPERATIONS</span>
+            <h3>Day-to-Day Retail Management</h3>
+            <p>Contributed directly to daily operations, customer readiness, and specialist product presentation for rims and tyres.</p>
+          </div>
+
+          <div class="skill-tile">
+            <span class="skill-cat">CONSULTATIVE SALES</span>
+            <h3>Customer Advisory &amp; Product Knowledge</h3>
+            <p>Handled customer-facing retail conversations, fitment &amp; product guidance, and relationship-driven sales support.</p>
+          </div>
+
+          <div class="skill-tile">
+            <span class="skill-cat">SMALL-BUSINESS OPS</span>
+            <h3>Wholesale Workflows &amp; Ownership</h3>
+            <p>Managed wholesale business workflows and developed first-hand accountability in running a family-owned enterprise.</p>
+          </div>
+        </div>
+
+        <div class="cta-row">
+          <a href="index.html" class="btn-primary interactive" data-cursor="BACK" style="text-decoration:none;">← BACK TO MAIN PROFILE</a>
+          <a href="projects.html" class="btn-secondary interactive" data-cursor="WORK" style="text-decoration:none;">VIEW WEB PROJECTS →</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+  <script src="js/velvet-bg.js"></script>
+</body>
+</html>

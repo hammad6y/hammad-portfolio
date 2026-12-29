@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HAMMAD ABRAR // Web Development, Systems &amp; Commercial Operations</title>
+  <meta name="description" content="Hammad Abrar — IT & Web Development, Backend Integrations (PHP/Laravel/MySQL), 12+ Years Systems Experience, and Sky Wheels Retail & Wholesale Operations." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Hammad Abrar // Web Development, Systems & Commercial Operations" />
+<meta property="og:description" content="Interactive WebGL portfolio featuring technical analytics, Laravel/MySQL capabilities, and 5–7 years of Sky Wheels operations leadership." />
+<meta name="theme-color" content="#0a030a" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230c040b'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%23ff9ebb' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23ff9ebb'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="scroll-progress" id="scroll-progress"></div>
+
+  <div class="preloader" id="preloader">
+    <div class="pre-row">
+      <span>HAMMAD ABRAR // DIGITAL PORTFOLIO &amp; ANALYTICS</span>
+      <span>SAKURA • RED VELVET • PURPLE VELVET</span>
+    </div>
+    <div>
+      <div class="pre-count" id="pre-count">00%</div>
+      <div class="pre-track"><div class="pre-fill" id="pre-fill"></div></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">COPIED TO CLIPBOARD</div>
+  <div id="stage"><canvas id="webgl-canvas"></canvas></div>
+  <div class="atmosphere-vignette"></div>
+  <div class="cursor-dot" id="cursor-dot"></div>
+  <div class="cursor-ring" id="cursor-ring"><span id="cursor-text"></span></div>
+
+  <!-- Top Navigation -->
+  <header class="hud-top">
+    <div class="brand">
+      <div class="brand-gem"><span></span></div>
+      <div>
+        <span class="brand-title">HAMMAD ABRAR</span>
+        <span class="brand-sub" id="dimension-readout">SYNC // SAKURA ETHEREA</span>
+      </div>
+    </div>
+
+    <nav class="nav-links">
+      <a href="index.html" class="nav-link active interactive" data-cursor="HOME">Home</a>
+      <a href="projects.html" class="nav-link interactive" data-cursor="WORK">Projects</a>
+      <a href="skywheels.html" class="nav-link interactive" data-cursor="OPS">Sky Wheels</a>
+    </nav>
+
+    <div class="theme-bar" role="group" aria-label="Dimensional Theme Selector">
+      <button type="button" class="theme-pill active interactive" data-theme="auto" data-cursor="SYNC">Auto</button>
+      <button type="button" class="theme-pill interactive" data-theme="sakura" data-cursor="SAKURA">Sakura</button>
+      <button type="button" class="theme-pill interactive" data-theme="redVelvet" data-cursor="CRIMSON">Red Velvet</button>
+      <button type="button" class="theme-pill interactive" data-theme="purpleVelvet" data-cursor="VIOLET">Purple Velvet</button>
+    </div>
+
+    <button type="button" class="audio-btn interactive" id="audio-btn" data-cursor="SOUND">
+      <div class="eq"><i></i><i></i><i></i></div>
+      <span id="audio-label">AUDIO OFF</span>
+    </button>
+  </header>
+
+  <!-- Side Rail -->
+  <nav class="rail" id="rail" aria-label="Portfolio Sections">
+    <button type="button" class="rail-btn active interactive" data-sec="0"><span>01 PROFILE</span><i></i></button>
+    <button type="button" class="rail-btn interactive" data-sec="1"><span>02 OPERATIONS</span><i></i></button>
+    <button type="button" class="rail-btn interactive" data-sec="2"><span>03 STACK</span><i></i></button>
+    <button type="button" class="rail-btn interactive" data-sec="3"><span>04 TIMELINE</span><i></i></button>
+    <button type="button" class="rail-btn interactive" data-sec="4"><span>05 PROFILES</span><i></i></button>
+    <button type="button" class="rail-btn interactive" data-sec="5"><span>06 CONTACT</span><i></i></button>
+  </nav>
+
+  <!-- Bottom Methodology Dock -->
+  <div class="method-dock-wrap">
+    <div class="method-dock">
+      <button type="button" class="method-btn active interactive" data-method="drift" data-cursor="PETALS">
+        <span class="m-tag">01 // FLOW</span>
+        <span class="m-name">Petal Drift</span>
+      </button>
+      <button type="button" class="method-btn interactive" data-method="ripple" data-cursor="SILK">
+        <span class="m-tag">02 // FLOW</span>
+        <span class="m-name">Velvet Ripple</span>
+      </button>
+      <button type="button" class="method-btn interactive" data-method="aurora" data-cursor="VEIL">
+        <span class="m-tag">03 // FLOW</span>
+        <span class="m-name">Aurora Veil</span>
+      </button>
+      <button type="button" class="method-btn interactive" id="pulse-btn" data-cursor="WAVE">
+        <span class="m-tag">04 // INTERACT</span>
+        <span class="m-name">Ripple Burst</span>
+      </button>
+    </div>
+  </div>
+
+  <main>
+    <!-- 01: Executive Profile + 5-Axis Capability Radar Chart -->
+    <section class="world-sec" id="sec-0">
+      <div class="sec-inner">
+        <div class="hero-grid">
+          <div>
+            <div class="eyebrow">01 / Executive Dossier — Sakura Dimension</div>
+            <h1 class="hero-title">HAMMAD <span class="serif-italic">Abrar</span></h1>
+            <div class="availability-badge">
+              <i></i>
+              <span>REMOTE (WORK-FROM-HOME) &amp; ON-SITE READY</span>
+            </div>
+            <p class="lead">
+              IT &amp; Web Development professional combining <strong>12+ years</strong> of hands-on computer &amp; systems familiarity with <strong>5–7 years</strong> of commercial leadership as Co-Owner at <strong>Sky Wheels</strong>. Focused on backend integrations, PHP/Laravel builds, and practical business execution.
+            </p>
+            <div class="cta-row">
+              <button type="button" class="btn-primary interactive" id="start-journey-btn" data-cursor="EXPLORE">EXPLORE ANALYTICS</button>
+              <button type="button" class="btn-secondary interactive" id="jump-contact-btn" data-cursor="CONNECT">DIRECT CONTACT</button>
+            </div>
+          </div>
+
+          <!-- Theme-Reactive Radar Graph -->
+          <div class="glass-panel chart-card">
+            <div class="panel-head">
+              <span>CAPABILITY // RADAR MATRIX</span>
+              <span style="color:var(--accent);">LIVE THEME SYNC</span>
+            </div>
+            <svg class="chart-svg" viewBox="0 0 320 265" aria-label="5-Axis Capability Radar">
+              <!-- Concentric Pentagon Grids (Center: 160, 138; R: 88, 66, 44, 22) -->
+              <polygon class="radar-grid" points="160,50 243.7,110.8 211.7,209.2 108.3,209.2 76.3,110.8" />
+              <polygon class="radar-grid" points="160,72 222.8,117.6 198.8,191.4 121.2,191.4 97.2,117.6" />
+              <polygon class="radar-grid" points="160,94 201.8,124.4 185.9,173.6 134.1,173.6 118.2,124.4" />
+              <polygon class="radar-grid" points="160,116 180.9,131.2 172.9,155.8 147.1,155.8 139.1,131.2" />
+
+              <!-- Axis Spokes -->
+              <line class="radar-axis" x1="160" y1="138" x2="160" y2="50" />
+              <line class="radar-axis" x1="160" y1="138" x2="243.7" y2="110.8" />
+              <line class="radar-axis" x1="160" y1="138" x2="211.7" y2="209.2" />
+              <line class="radar-axis" x1="160" y1="138" x2="108.3" y2="209.2" />
+              <line class="radar-axis" x1="160" y1="138" x2="76.3" y2="110.8" />
+
+              <!-- Data Polygon: Systems 96%, Retail Ops 94%, Laravel/PHP 84%, MySQL/JSON 85%, Frontend/UI 90% -->
+              <polygon class="radar-poly" points="160,53.5 238.7,112.4 203.4,197.8 116.1,198.5 84.7,113.5" />
+
+              <!-- Interactive Nodes -->
+              <circle class="chart-node interactive" cx="160" cy="53.5" r="5" data-radar="Systems &amp; PC: 12+ Yrs (96%)" />
+              <circle class="chart-node interactive" cx="238.7" cy="112.4" r="5" data-radar="Retail &amp; Wholesale Ops: 5–7 Yrs (94%)" />
+              <circle class="chart-node interactive" cx="203.4" cy="197.8" r="5" data-radar="PHP &amp; Laravel Backend (84%)" />
+              <circle class="chart-node interactive" cx="116.1" cy="198.5" r="5" data-radar="MySQL, JSON &amp; APIs (85%)" />
+              <circle class="chart-node interactive" cx="84.7" cy="113.5" r="5" data-radar="HTML5, CSS3 &amp; JavaScript (90%)" />
+
+              <!-- Labels -->
+              <text class="chart-label" x="160" y="36" text-anchor="middle">SYSTEMS (96%)</text>
+              <text class="chart-label" x="252" y="108" text-anchor="start">OPS (94%)</text>
+              <text class="chart-label" x="218" y="228" text-anchor="middle">LARAVEL (84%)</text>
+              <text class="chart-label" x="102" y="228" text-anchor="middle">MYSQL (85%)</text>
+              <text class="chart-label" x="68" y="108" text-anchor="end">WEB UI (90%)</text>
+            </svg>
+            <div class="chart-tooltip">
+              <span id="radar-readout">Hover any node to inspect pillar</span>
+              <strong style="color:var(--accent);">5 PILLARS</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card"><strong>12+ YRS</strong><span>PC &amp; SYSTEMS FAMILIARITY</span></div>
+          <div class="kpi-card"><strong>5–7 YRS</strong><span>SKY WHEELS CO-OWNER</span></div>
+          <div class="kpi-card"><strong>10+</strong><span>WEB &amp; BACKEND TOOLS</span></div>
+          <div class="kpi-card"><strong>UP TO 2 YRS</strong><span>CRYPTO MINING &amp; TRADING</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02: Sky Wheels Operations + Experience Growth Spline Graph -->
+    <section class="world-sec" id="sec-1">
+      <div class="sec-inner">
+        <div class="eyebrow">02 / Commercial Leadership — Red Velvet Dimension</div>
+        <h2 class="sec-title">SKY <span class="serif-italic">Wheels</span> &amp; GROWTH</h2>
+        <p class="lead">
+          Co-Owner of a specialist rims &amp; tyres retail and wholesale business (5–7 years), combining consultative sales and supply workflows with continuous technical evolution.
+        </p>
+
+        <div class="split-grid" style="margin-top:32px;">
+          <div class="exp-stack" style="margin-top:0;">
+            <div class="exp-card">
+              <h3>Specialist Retail &amp; Customer Advisory</h3>
+              <p>Managed daily showroom operations, product specifications, and customer-facing sales conversations with high product accuracy.</p>
+            </div>
+            <div class="exp-card">
+              <h3>Wholesale Workflows &amp; Small-Business Ops</h3>
+              <p>Built structured wholesale coordination, stock movement awareness, and end-to-end operational accountability.</p>
+            </div>
+            <div class="glass-panel" style="padding:22px;">
+              <div class="panel-head" style="margin-bottom:14px;">
+                <span>VELVET SHADER TUNER</span>
+                <span style="color:var(--accent);">LIVE</span>
+              </div>
+              <div class="range-row">
+                <div class="range-meta"><span>FOLD DENSITY</span><span id="lbl-fold">2.20</span></div>
+                <input type="range" id="rng-fold" min="1.0" max="4.5" step="0.05" value="2.20" class="interactive">
+              </div>
+              <div class="range-row">
+                <div class="range-meta"><span>FLOW VELOCITY</span><span id="lbl-vel">1.00</span></div>
+                <input type="range" id="rng-vel" min="0.2" max="2.6" step="0.05" value="1.00" class="interactive">
+              </div>
+              <div class="range-row" style="margin-bottom:0;">
+                <div class="range-meta"><span>BLOOM INTENSITY</span><span id="lbl-bloom">0.45</span></div>
+                <input type="range" id="rng-bloom" min="0.1" max="1.4" step="0.05" value="0.45" class="interactive">
+              </div>
+            </div>
+          </div>
+
+          <!-- Theme-Reactive Progression Spline Chart -->
+          <div class="glass-panel chart-card">
+            <div class="panel-head">
+              <span>TRAJECTORY // SKILL &amp; OPS INDEX</span>
+              <span style="color:var(--accent);">12+ YR ARC</span>
+            </div>
+            <svg class="chart-svg" viewBox="0 0 360 220" aria-label="Career Progression Curve">
+              <!-- Horizontal Grid -->
+              <line class="radar-grid" x1="20" y1="40" x2="345" y2="40" />
+              <line class="radar-grid" x1="20" y1="85" x2="345" y2="85" />
+              <line class="radar-grid" x1="20" y1="130" x2="345" y2="130" />
+              <line class="radar-grid" x1="20" y1="175" x2="345" y2="175" />
+
+              <!-- Smooth Area Fill -->
+              <path class="spline-area" d="M 30 160 C 75 155, 85 128, 115 118 C 145 108, 165 92, 195 82 C 225 72, 245 58, 275 50 C 300 44, 320 32, 338 26 L 338 175 L 30 175 Z" />
+              <!-- Smooth Spline Stroke -->
+              <path class="spline-line" d="M 30 160 C 75 155, 85 128, 115 118 C 145 108, 165 92, 195 82 C 225 72, 245 58, 275 50 C 300 44, 320 32, 338 26" />
+
+              <!-- Milestone Nodes -->
+              <circle class="chart-node interactive" cx="30" cy="160" r="5" data-spline="Phase 1: PC &amp; Systems Foundation (12+ yrs)" />
+              <circle class="chart-node interactive" cx="115" cy="118" r="5" data-spline="Phase 2: Sky Wheels Retail Operations" />
+              <circle class="chart-node interactive" cx="195" cy="82" r="5" data-spline="Phase 3: Wholesale &amp; Co-Ownership (5–7 yrs)" />
+              <circle class="chart-node interactive" cx="275" cy="50" r="5" data-spline="Phase 4: Crypto Mining &amp; Web Stack" />
+              <circle class="chart-node interactive" cx="338" cy="26" r="5" data-spline="Phase 5: Laravel, MySQL &amp; Aptech Studies" />
+
+              <!-- X-Axis Labels -->
+              <text class="chart-label" x="30" y="198" text-anchor="middle">SYS</text>
+              <text class="chart-label" x="115" y="198" text-anchor="middle">RETAIL</text>
+              <text class="chart-label" x="195" y="198" text-anchor="middle">OPS</text>
+              <text class="chart-label" x="275" y="198" text-anchor="middle">WEB</text>
+              <text class="chart-label" x="334" y="198" text-anchor="middle">NOW</text>
+            </svg>
+            <div class="chart-tooltip">
+              <span id="spline-readout">Hover milestones along curve</span>
+              <strong style="color:var(--accent);">GROWTH</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03: Technical Architecture & Donut Proficiency Rings -->
+    <section class="world-sec" id="sec-2">
+      <div class="sec-inner">
+        <div class="eyebrow">03 / Engineering &amp; Capabilities — Purple Velvet Dimension</div>
+        <h2 class="sec-title">TECHNICAL <span class="serif-italic">Stack</span> &amp; METRICS</h2>
+        <p class="lead">
+          Filter across Hammad's verified capabilities—displayed with theme-reactive radial proficiency rings.
+        </p>
+
+        <div class="filter-tabs" role="group" aria-label="Skill Category Filter">
+          <button type="button" class="filter-btn active interactive" data-filter="all" data-cursor="ALL">All Capabilities</button>
+          <button type="button" class="filter-btn interactive" data-filter="web" data-cursor="WEB">Web &amp; Backend</button>
+          <button type="button" class="filter-btn interactive" data-filter="systems" data-cursor="SYS">Systems &amp; Tools</button>
+          <button type="button" class="filter-btn interactive" data-filter="commerce" data-cursor="OPS">Commerce Ops</button>
+        </div>
+
+        <div class="skills-matrix" id="skills-matrix">
+          <div class="skill-tile" data-cat="web">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 64 64"><circle class="ring-bg" cx="32" cy="32" r="26"/><circle class="ring-val" cx="32" cy="32" r="26" style="stroke-dashoffset:16.3;"/></svg>
+              <div class="ring-pct">90%</div>
+            </div>
+            <div>
+              <span class="skill-cat">FRONTEND</span>
+              <h3>HTML5, CSS3 &amp; JS</h3>
+              <p>Responsive UI &amp; client-side logic.</p>
+            </div>
+          </div>
+
+          <div class="skill-tile" data-cat="web">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 64 64"><circle class="ring-bg" cx="32" cy="32" r="26"/><circle class="ring-val" cx="32" cy="32" r="26" style="stroke-dashoffset:26.1;"/></svg>
+              <div class="ring-pct">84%</div>
+            </div>
+            <div>
+              <span class="skill-cat">BACKEND</span>
+              <h3>PHP &amp; Laravel</h3>
+              <p>MVC routing, forms &amp; app logic.</p>
+            </div>
+          </div>
+
+          <div class="skill-tile" data-cat="web">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 64 64"><circle class="ring-bg" cx="32" cy="32" r="26"/><circle class="ring-val" cx="32" cy="32" r="26" style="stroke-dashoffset:24.5;"/></svg>
+              <div class="ring-pct">85%</div>
+            </div>
+            <div>
+              <span class="skill-cat">DATABASE</span>
+              <h3>MySQL &amp; JSON</h3>
+              <p>Schemas &amp; backend integrations.</p>
+            </div>
+          </div>
+
+          <div class="skill-tile" data-cat="web">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 64 64"><circle class="ring-bg" cx="32" cy="32" r="26"/><circle class="ring-val" cx="32" cy="32" r="26" style="stroke-dashoffset:39.2;"/></svg>
+              <div class="ring-pct">76%</div>
+            </div>
+            <div>
+              <span class="skill-cat">CMS &amp; .NET</span>
+              <h3>WordPress &amp; ASP.NET</h3>
+              <p>CMS sites &amp; junior-level ASP.NET.</p>
+            </div>
+          </div>
+
+          <div class="skill-tile" data-cat="systems">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 64 64"><circle class="ring-bg" cx="32" cy="32" r="26"/><circle class="ring-val" cx="32" cy="32" r="26" style="stroke-dashoffset:6.5;"/></svg>
+              <div class="ring-pct">96%</div>
+            </div>
+            <div>
+              <span class="skill-cat">12+ YEARS</span>
+              <h3>PC &amp; Systems</h3>
+              <p>Hardware, OS &amp; troubleshooting.</p>
+            </div>
+          </div>
+
+          <div class="skill-tile" data-cat="systems">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 64 64"><circle class="ring-bg" cx="32" cy="32" r="26"/><circle class="ring-val" cx="32" cy="32" r="26" style="stroke-dashoffset:19.6;"/></svg>
+              <div class="ring-pct">88%</div>
+            </div>
+            <div>
+              <span class="skill-cat">DOCUMENTATION</span>
+              <h3>MS Office &amp; Writing</h3>
+              <p>Content writing &amp; reporting.</p>
+            </div>
+          </div>
+
+          <div class="skill-tile" data-cat="commerce">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 64 64"><circle class="ring-bg" cx="32" cy="32" r="26"/><circle class="ring-val" cx="32" cy="32" r="26" style="stroke-dashoffset:9.8;"/></svg>
+              <div class="ring-pct">94%</div>
+            </div>
+            <div>
+              <span class="skill-cat">5–7 YEARS</span>
+              <h3>Retail &amp; Wholesale</h3>
+              <p>Inventory &amp; business ownership.</p>
+            </div>
+          </div>
+
+          <div class="skill-tile" data-cat="commerce">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 64 64"><circle class="ring-bg" cx="32" cy="32" r="26"/><circle class="ring-val" cx="32" cy="32" r="26" style="stroke-dashoffset:13.0;"/></svg>
+              <div class="ring-pct">92%</div>
+            </div>
+            <div>
+              <span class="skill-cat">CLIENT OPS</span>
+              <h3>Sales &amp; Service</h3>
+              <p>Advisory &amp; client retention.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04: Experience Distribution Bars + Education -->
+    <section class="world-sec" id="sec-3">
+      <div class="sec-inner">
+        <div class="eyebrow">04 / Academic Growth &amp; Distribution — Sakura Twilight</div>
+        <h2 class="sec-title">EXPERIENCE <span class="serif-italic">&amp;</span> EDUCATION</h2>
+
+        <div class="split-grid" style="margin-top:32px;">
+          <div class="glass-panel">
+            <div class="panel-head">
+              <span>DURATION // DOMAIN ALLOCATION</span>
+              <span style="color:var(--accent);">VERIFIED YEARS</span>
+            </div>
+            <div class="bar-list">
+              <div>
+                <div class="bar-item-head">Computer Systems &amp; Environments <span>12+ YEARS</span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:96%"></div></div>
+              </div>
+              <div>
+                <div class="bar-item-head">Sky Wheels Retail &amp; Wholesale <span>5–7 YEARS</span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:65%"></div></div>
+              </div>
+              <div>
+                <div class="bar-item-head">Crypto Mining &amp; Trading (Partial) <span>UP TO 2 YRS</span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:28%"></div></div>
+              </div>
+              <div>
+                <div class="bar-item-head">Aptech Software Studies <span>ONGOING</span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:52%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-panel">
+            <div class="panel-head">
+              <span>ACADEMIC &amp; CORE STRENGTHS</span>
+              <span style="color:var(--accent);">ACTIVE</span>
+            </div>
+            <div style="margin-bottom:18px;">
+              <h3 style="font-size:17px; margin-bottom:5px;">Aptech — Ongoing Studies</h3>
+              <p style="font-size:13.5px; line-height:1.6; color:var(--muted);">Advancing structured software engineering and modern web development.</p>
+            </div>
+            <div style="padding-top:16px; border-top:1px solid var(--border); margin-bottom:18px;">
+              <h3 style="font-size:17px; margin-bottom:5px;">Intermediate / Higher Secondary</h3>
+              <p style="font-size:13.5px; line-height:1.6; color:var(--muted);">The Smart School — Gulshan-e-Iqbal Campus.</p>
+            </div>
+            <div style="padding-top:16px; border-top:1px solid var(--border);">
+              <span class="m-tag">KEY STRENGTHS</span>
+              <div class="strength-chips">
+                <span class="chip">Retail &amp; Wholesale Ops</span>
+                <span class="chip">Customer Service</span>
+                <span class="chip">Sales Support</span>
+                <span class="chip">Business Ownership</span>
+                <span class="chip">Self-Directed Learning</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05: Verified Profiles -->
+    <section class="world-sec" id="sec-4">
+      <div class="sec-inner">
+        <div class="eyebrow">05 / Digital Footprint — Velvet Archive</div>
+        <h2 class="sec-title">PROFILES <span class="serif-italic">&amp;</span> REFERENCES</h2>
+        <p class="lead">Verified repositories, professional network, and commercial brand footprint.</p>
+
+        <div class="links-grid">
+          <a class="profile-link-card interactive" href="https://www.linkedin.com/in/hammad-abrar-5628a63a7" target="_blank" rel="noopener noreferrer" data-cursor="OPEN">
+            <div><span class="link-label">PROFESSIONAL NETWORK</span><div class="link-title">LinkedIn Profile ↗</div></div>
+            <span class="link-url">linkedin.com/in/hammad-abrar-5628a63a7</span>
+          </a>
+
+          <a class="profile-link-card interactive" href="https://github.com/hammad6y" target="_blank" rel="noopener noreferrer" data-cursor="CODE">
+            <div><span class="link-label">CODE REPOSITORIES</span><div class="link-title">GitHub Profile ↗</div></div>
+            <span class="link-url">github.com/hammad6y</span>
+          </a>
+
+          <div class="profile-link-card interactive" data-cursor="BRAND" id="skywheels-info-card" style="cursor:pointer;">
+            <div><span class="link-label">FAMILY ENTERPRISE</span><div class="link-title">Sky Wheels — Rims &amp; Tyres</div></div>
+            <span class="link-url">Active Instagram &amp; Facebook business presence (References available on request)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06: Direct Contact Finale -->
+    <section class="world-sec finale" id="sec-5">
+      <div class="sec-inner">
+        <div class="eyebrow">06 / Direct Communication — Convergence</div>
+        <h2 class="hero-title" style="font-size:clamp(38px,6.5vw,96px);">CONNECT <span class="serif-italic">With</span> HAMMAD</h2>
+        <p class="lead">Available for remote (work-from-home) and on-site roles. Click any detail below to copy instantly.</p>
+
+        <div class="contact-grid">
+          <button type="button" class="copy-chip interactive" data-copy="0325 3453082" data-cursor="COPY">
+            <span>PHONE / WHATSAPP</span><strong>0325 3453082</strong>
+          </button>
+          <button type="button" class="copy-chip interactive" data-copy="hmzalt41@gmail.com" data-cursor="COPY">
+            <span>PRIMARY EMAIL</span><strong>hmzalt41@gmail.com</strong>
+          </button>
+          <button type="button" class="copy-chip interactive" data-copy="hammad.abrar@hotmail.com" data-cursor="COPY">
+            <span>SECONDARY EMAIL</span><strong>hammad.abrar@hotmail.com</strong>
+          </button>
+        </div>
+
+<div class="cta-row">
+  <a href="https://wa.me/923253453082" target="_blank" rel="noopener noreferrer" class="btn-primary interactive" data-cursor="CHAT" style="text-decoration:none;">WHATSAPP HAMMAD ↗</a>
+  <a href="mailto:hmzalt41@gmail.com?subject=Opportunity%20for%20Hammad%20Abrar" class="btn-secondary interactive" data-cursor="MAIL" style="text-decoration:none;">SEND EMAIL ↗</a>
+  <button type="button" class="btn-secondary interactive" onclick="window.print()" data-cursor="PDF">PRINT / SAVE PDF</button>
+  <button type="button" class="btn-secondary interactive" id="to-origin-btn" data-cursor="TOP">RETURN TO TOP</button>
+</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+  <script src="js/velvet-bg.js"></script>
+</body>
+</html>

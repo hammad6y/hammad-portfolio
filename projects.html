@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HAMMAD ABRAR // Projects &amp; Systems Work</title>
+    <meta name="description" content="Selected web development, PHP/Laravel, MySQL, WordPress, and Sky Wheels operational systems builds by Hammad Abrar." />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230c040b'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%23c77dff' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23c77dff'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@500;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body data-default-theme="purpleVelvet" data-lock-theme="true">
+    <div class="scroll-progress" id="scroll-progress"></div>
+    <div id="stage"><canvas id="webgl-canvas"></canvas></div>
+    <div class="atmosphere-vignette"></div>
+    <div class="cursor-dot" id="cursor-dot"></div>
+    <div class="cursor-ring" id="cursor-ring">
+      <span id="cursor-text"></span>
+    </div>
+
+    <header class="hud-top">
+      <a
+        href="index.html"
+        class="brand interactive"
+        data-cursor="HOME"
+        style="color: inherit; text-decoration: none"
+      >
+        <div class="brand-gem"><span></span></div>
+        <div>
+          <span class="brand-title">HAMMAD ABRAR</span>
+          <span class="brand-sub" id="dimension-readout"
+            >LOCKED // PURPLE VELVET ASTRAL</span
+          >
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="index.html" class="nav-link interactive" data-cursor="HOME"
+          >Home</a
+        >
+        <a
+          href="projects.html"
+          class="nav-link active interactive"
+          data-cursor="WORK"
+          >Projects</a
+        >
+        <a href="skywheels.html" class="nav-link interactive" data-cursor="OPS"
+          >Sky Wheels</a
+        >
+      </nav>
+
+      <button
+        type="button"
+        class="audio-btn interactive"
+        id="audio-btn"
+        data-cursor="SOUND"
+      >
+        <div class="eq"><i></i><i></i><i></i></div>
+        <span id="audio-label">AUDIO OFF</span>
+      </button>
+    </header>
+
+    <main>
+      <section class="world-sec">
+        <div class="sec-inner">
+          <div class="eyebrow">Selected Builds &amp; Capabilities</div>
+          <h1 class="hero-title">
+            WEB <span class="serif-italic">&amp;</span> SYSTEMS
+          </h1>
+          <p class="lead">
+            A dedicated overview of PHP/Laravel backend integrations, MySQL database tools, WordPress &amp; ASP.NET work, and Sky Wheels operational workflows.
+          </p>
+
+          <div class="filter-tabs" role="group" aria-label="Project Filter">
+            <button type="button" class="filter-btn active interactive" data-filter="all" data-cursor="ALL">All Work</button>
+            <button type="button" class="filter-btn interactive" data-filter="web" data-cursor="CODE">Web &amp; Backend</button>
+            <button type="button" class="filter-btn interactive" data-filter="systems" data-cursor="SYS">Systems &amp; CMS</button>
+            <button type="button" class="filter-btn interactive" data-filter="commerce" data-cursor="OPS">Commerce Ops</button>
+          </div>
+
+          <div class="skills-matrix">
+            <div class="skill-tile" data-cat="web">
+              <span class="skill-cat">PHP + LARAVEL + MYSQL</span>
+              <h3>Wholesale &amp; Inventory Workflows</h3>
+              <p>
+                Structured relational database records, JSON payloads, form handling, and backend system integrations for small-business operations.
+              </p>
+            </div>
+
+            <div class="skill-tile" data-cat="web">
+              <span class="skill-cat">HTML5 + CSS3 + JAVASCRIPT</span>
+              <h3>Interactive Web Interfaces</h3>
+              <p>
+                Responsive, custom-styled frontends featuring clean UI architecture, real-time DOM reactivity, and fast client-side performance.
+              </p>
+            </div>
+
+            <div class="skill-tile" data-cat="systems">
+              <span class="skill-cat">WORDPRESS + ASP.NET</span>
+              <h3>CMS &amp; Junior .NET Builds</h3>
+              <p>
+                WordPress site deployment and content management alongside foundational ASP.NET web application experience.
+              </p>
+            </div>
+
+            <div class="skill-tile" data-cat="systems">
+              <span class="skill-cat">12+ YEARS SYSTEMS</span>
+              <h3>Hardware, OS &amp; Crypto Setups</h3>
+              <p>
+                Practical troubleshooting across PC environments, software tools, Microsoft Office reporting, and up to 2 years of crypto mining/trading setups.
+              </p>
+            </div>
+
+            <div class="skill-tile" data-cat="commerce">
+              <span class="skill-cat">SKY WHEELS CO-OWNER</span>
+              <h3>Retail &amp; Wholesale Systems</h3>
+              <p>
+                5–7 years of commercial execution covering customer advisory, product knowledge, and structured wholesale workflows.
+              </p>
+            </div>
+          </div>
+
+          <div class="cta-row">
+            <a
+              href="https://github.com/hammad6y"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-primary interactive"
+              data-cursor="GITHUB"
+              style="text-decoration: none"
+              >VIEW GITHUB REPOS ↗</a
+            >
+            <a
+              href="skywheels.html"
+              class="btn-secondary interactive"
+              data-cursor="OPS"
+              style="text-decoration: none"
+              >SKY WHEELS CASE →</a
+            >
+            <a
+              href="index.html"
+              class="btn-secondary interactive"
+              data-cursor="BACK"
+              style="text-decoration: none"
+              >← MAIN PROFILE</a
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+    <script src="js/velvet-bg.js"></script>
+  </body>
+</html>
