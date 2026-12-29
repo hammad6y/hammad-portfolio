@@ -2,7 +2,7 @@
 
 A multi-page, GPU-accelerated personal portfolio and technical dossier built with **HTML5**, **CSS3**, **Vanilla JavaScript**, and **Three.js (Custom GLSL Shaders)**—featuring zero external image, 3D model, or audio assets.
 
-🔗 **Live Portfolio:** `https://YOUR-VERCEL-LINK.vercel.app`  
+🔗 **Live Portfolio:** [hammad-portfolio-theme.vercel.app](https://hammad-portfolio-theme.vercel.app/)  
 💼 **LinkedIn:** [linkedin.com/in/hammad-abrar-5628a63a7](https://www.linkedin.com/in/hammad-abrar-5628a63a7)  
 💻 **GitHub:** [github.com/hammad6y](https://github.com/hammad6y)
 
