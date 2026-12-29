@@ -745,13 +745,16 @@
       <span class="fab-dot"></span><span>Ask Assistant</span>
     </button>
 
-    <section class="floating-box chat-widget" id="chat-widget" aria-label="Hammad Portfolio Assistant">
+<section class="floating-box chat-widget" id="chat-widget" aria-label="Hammad Portfolio Assistant">
       <div class="box-head">
-        <span>HAMMAD // DOSSIER ASSISTANT</span>
+        <div class="chat-status">
+          <span class="chat-status-dot"></span>
+          <span>HAMMAD'S ASSISTANT // ONLINE</span>
+        </div>
         <button type="button" class="box-close" id="chat-close" aria-label="Close Chat">×</button>
       </div>
       <div class="chat-messages" id="chat-messages">
-        <div class="msg bot">Hi! Ask me about Hammad’s <strong>tech stack</strong>, <strong>Sky Wheels</strong>, <strong>education</strong>, or <strong>contact info</strong>—or type weather &amp; color commands like <em>"thunderstorm"</em>, <em>"sakura petals"</em>, or <em>"gold"</em>.</div>
+        <div class="msg bot">Hey there! 👋 I’m Hammad’s portfolio assistant. Whether you’re looking into his <strong>web development skills</strong>, his <strong>Sky Wheels operations background</strong>, or just want to play with the <strong>weather &amp; themes</strong>, feel free to ask me anything!</div>
       </div>
       <div class="chat-quick">
         <button type="button" class="q-chip" data-ask="What is Hammad's tech stack?">Tech Stack</button>
