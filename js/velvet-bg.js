@@ -1003,5 +1003,42 @@ if (scrollProgEl) {
       window.location.href = link.href;
     }, 560);
   });
+  // Live Scroll-Triggered Chart Drawing & Staggered Card Reveals
+  const splineLine = document.querySelector('.spline-line');
+  if (splineLine && splineLine.getTotalLength) {
+    const len = splineLine.getTotalLength();
+    splineLine.style.strokeDasharray = len;
+    splineLine.style.strokeDashoffset = len;
+  }
+
+  const barFills = document.querySelectorAll('.bar-fill');
+  barFills.forEach((b) => { b.style.transform = 'scaleX(0)'; });
+
+  const revealTargets = document.querySelectorAll('.kpi-card, .exp-card, .skill-tile, .profile-link-card, .glass-panel');
+  revealTargets.forEach((el) => el.classList.add('reveal-item'));
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('in-view');
+
+        if (entry.target.contains(splineLine) && splineLine) {
+          splineLine.style.transition = 'stroke-dashoffset 1.4s cubic-bezier(0.16, 1, 0.3, 1)';
+          splineLine.style.strokeDashoffset = '0';
+        }
+        entry.target.querySelectorAll('.bar-fill').forEach((b) => {
+          b.style.transform = 'scaleX(1)';
+        });
+        io.unobserve(entry.target);
+      });
+    }, { threshold: 0.08 });
+
+    revealTargets.forEach((el) => io.observe(el));
+  } else {
+    revealTargets.forEach((el) => el.classList.add('in-view'));
+    if (splineLine) splineLine.style.strokeDashoffset = '0';
+    barFills.forEach((b) => { b.style.transform = 'scaleX(1)'; });
+  }
   animate();
 })();
