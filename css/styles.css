@@ -1030,3 +1030,154 @@ section.world-sec { padding-top: 132px; }
   section.world-sec { padding-top: 185px; }
   .hero-wave-space { min-height: 140px; }
 }
+/* =========================================================
+   TACTILE REACTIVE BUTTONS, SHIMMER & CLICK RIPPLE
+   ========================================================= */
+.mood-orb-btn, .tool-btn, .chat-fab, .btn-solid, .btn-line,
+.filter-btn, .swatch-btn, .weather-btn, .seg-btn, .q-fx-pill, .copy-tile {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.25s ease,
+              box-shadow 0.28s ease,
+              background 0.25s ease,
+              color 0.25s ease;
+}
+
+/* Shimmer sweep on hover */
+.mood-orb-btn::before, .tool-btn::before, .chat-fab::before,
+.btn-solid::before, .q-fx-pill::before {
+  content: "";
+  position: absolute;
+  top: 0; left: -120%;
+  width: 70%; height: 100%;
+  background: linear-gradient(110deg, transparent, rgba(255, 255, 255, 0.24), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+.mood-orb-btn:hover::before, .tool-btn:hover::before, .chat-fab:hover::before,
+.btn-solid:hover::before, .q-fx-pill:hover::before {
+  left: 140%;
+}
+
+/* Tactile spring press */
+.mood-orb-btn:active, .tool-btn:active, .chat-fab:active, .btn-solid:active,
+.btn-line:active, .filter-btn:active, .swatch-btn:active, .weather-btn:active,
+.seg-btn:active, .q-fx-pill:active, .copy-tile:active {
+  transform: scale(0.94) !important;
+}
+
+/* Click-origin ripple inside buttons */
+.ui-btn-ripple {
+  position: absolute;
+  border-radius: 50%;
+  transform: scale(0);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.55), var(--accent-glow) 65%, transparent);
+  animation: btnRippleAnim 0.58s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes btnRippleAnim {
+  to { transform: scale(3.8); opacity: 0; }
+}
+
+/* Instant-Use Hero Quick FX Bar */
+.hero-quick-bar {
+  margin: 22px auto 0;
+  max-width: 760px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+.q-fx-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 224, 234, 0.22);
+  background: rgba(16, 4, 10, 0.64);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  color: var(--fg);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.q-fx-pill:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 18px var(--accent-glow);
+}
+.q-fx-pill.on {
+  background: var(--accent);
+  color: #0e0104;
+  border-color: var(--accent);
+  font-weight: 700;
+  box-shadow: 0 0 24px var(--accent-glow);
+}
+
+/* Stronger, More Noticeable Topbar Studio Button */
+#studio-toggle {
+  border-color: var(--accent);
+  background: linear-gradient(135deg, rgba(255, 77, 109, 0.22), rgba(255, 255, 255, 0.06));
+  box-shadow: 0 0 20px var(--accent-glow);
+  font-weight: 600;
+}
+
+/* Eye-Catching Chatbot Button + Breathing Pulse + Peek Bubble */
+.chat-fab {
+  padding: 13px 22px;
+  border-color: var(--accent);
+  background: linear-gradient(135deg, rgba(20, 5, 13, 0.90), rgba(45, 8, 22, 0.88));
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6), 0 0 26px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  font-weight: 600;
+}
+.chat-fab i {
+  animation: onlinePulse 2s infinite ease-in-out;
+}
+@keyframes onlinePulse {
+  0%, 100% { box-shadow: 0 0 8px #4ade80, 0 0 0 0 rgba(74, 222, 128, 0.6); }
+  50% { box-shadow: 0 0 12px #4ade80, 0 0 0 6px rgba(74, 222, 128, 0); }
+}
+
+.chat-peek {
+  position: fixed;
+  bottom: 72px;
+  right: 24px;
+  z-index: 79;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--accent);
+  background: rgba(16, 4, 11, 0.90);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  color: #fff;
+  font-size: 12px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 22px var(--accent-glow);
+  cursor: pointer;
+  animation: peekFloat 3.4s ease-in-out infinite;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.chat-peek.hide { opacity: 0; pointer-events: none; transform: translateY(8px); }
+.chat-peek button {
+  background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1;
+}
+.chat-peek button:hover { color: #fff; }
+@keyframes peekFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@media (max-width: 920px) {
+  .chat-peek { display: none; }
+  .q-fx-pill { padding: 8px 12px; font-size: 9px; }
+}
