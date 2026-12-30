@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HAMMAD ABRAR // Web Development, Systems &amp; Commercial Operations</title>
   <meta name="description" content="Hammad Abrar — IT & Web Development, Backend Integrations (PHP/Laravel/MySQL), 12+ Years Systems Experience, and Sky Wheels Retail & Wholesale Operations." />
-<meta property="og:type" content="website" />
-<meta property="og:title" content="Hammad Abrar // Web Development, Systems & Commercial Operations" />
-<meta property="og:description" content="Interactive WebGL portfolio featuring technical analytics, Laravel/MySQL capabilities, and 5–7 years of Sky Wheels operations leadership." />
-<meta name="theme-color" content="#0a030a" />
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230c040b'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%23ff9ebb' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23ff9ebb'/%3E%3C/svg%3E" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Hammad Abrar // Web Development, Systems & Commercial Operations" />
+  <meta property="og:description" content="Interactive WebGL portfolio featuring technical analytics, Laravel/MySQL capabilities, and 5–7 years of Sky Wheels operations leadership." />
+  <meta name="theme-color" content="#0a030a" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230c040b'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%23ff9ebb' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23ff9ebb'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@500;700;800&display=swap" rel="stylesheet">
@@ -36,7 +36,7 @@
   <div class="cursor-ring" id="cursor-ring"><span id="cursor-text"></span></div>
 
   <!-- Top Navigation -->
-  <header class="hud-top">
+  <header class="hud-top topbar">
     <div class="brand">
       <div class="brand-gem"><span></span></div>
       <div>
@@ -53,8 +53,8 @@
 
     <div class="theme-bar" role="group" aria-label="Dimensional Theme Selector">
       <button type="button" class="theme-pill interactive" data-theme="emeraldVelvet" data-cursor="EMERALD">Emerald</button>
-<button type="button" class="theme-pill interactive" data-theme="midnightGold" data-cursor="GOLD">Gold</button>
-<button type="button" class="theme-pill interactive" data-theme="arcticSapphire" data-cursor="BLUE">Sapphire</button>
+      <button type="button" class="theme-pill interactive" data-theme="midnightGold" data-cursor="GOLD">Gold</button>
+      <button type="button" class="theme-pill interactive" data-theme="arcticSapphire" data-cursor="BLUE">Sapphire</button>
       <button type="button" class="theme-pill active interactive" data-theme="auto" data-cursor="SYNC">Auto</button>
       <button type="button" class="theme-pill interactive" data-theme="sakura" data-cursor="SAKURA">Sakura</button>
       <button type="button" class="theme-pill interactive" data-theme="redVelvet" data-cursor="CRIMSON">Red Velvet</button>
@@ -65,6 +65,8 @@
       <div class="eq"><i></i><i></i><i></i></div>
       <span id="audio-label">AUDIO OFF</span>
     </button>
+
+    <button type="button" class="tool-btn interactive" id="studio-toggle">✦ Studio FX</button>
   </header>
 
   <!-- Side Rail -->
@@ -100,7 +102,7 @@
   </div>
 
   <main>
-<!-- 01: Executive Profile + Open Space for 3D Neon Sound Wave -->
+    <!-- 01: Executive Profile + Open Space for 3D Neon Sound Wave -->
     <section class="world-sec" id="sec-0">
       <div class="sec-inner">
         <div class="hero-grid">
@@ -434,12 +436,12 @@
           </button>
         </div>
 
-<div class="cta-row">
-  <a href="https://wa.me/923253453082" target="_blank" rel="noopener noreferrer" class="btn-primary interactive" data-cursor="CHAT" style="text-decoration:none;">WHATSAPP HAMMAD ↗</a>
-  <a href="mailto:hmzalt41@gmail.com?subject=Opportunity%20for%20Hammad%20Abrar" class="btn-secondary interactive" data-cursor="MAIL" style="text-decoration:none;">SEND EMAIL ↗</a>
-  <button type="button" class="btn-secondary interactive" onclick="window.print()" data-cursor="PDF">PRINT / SAVE PDF</button>
-  <button type="button" class="btn-secondary interactive" id="to-origin-btn" data-cursor="TOP">RETURN TO TOP</button>
-</div>
+        <div class="cta-row">
+          <a href="https://wa.me/923253453082" target="_blank" rel="noopener noreferrer" class="btn-primary interactive" data-cursor="CHAT" style="text-decoration:none;">WHATSAPP HAMMAD ↗</a>
+          <a href="mailto:hmzalt41@gmail.com?subject=Opportunity%20for%20Hammad%20Abrar" class="btn-secondary interactive" data-cursor="MAIL" style="text-decoration:none;">SEND EMAIL ↗</a>
+          <button type="button" class="btn-secondary interactive" onclick="window.print()" data-cursor="PDF">PRINT / SAVE PDF</button>
+          <button type="button" class="btn-secondary interactive" id="to-origin-btn" data-cursor="TOP">RETURN TO TOP</button>
+        </div>
       </div>
     </section>
   </main>
